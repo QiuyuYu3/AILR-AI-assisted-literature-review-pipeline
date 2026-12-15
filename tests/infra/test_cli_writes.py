@@ -392,6 +392,7 @@ def _sqlite_url(path) -> str:
     return f"sqlite:///{path.as_posix()}"
 
 
+@pytest.mark.sqlite_project
 class TestDbMigrate:
     def test_copies_every_row_to_an_empty_target(self, tmp_project, tmp_path):
         sid = add_source(tmp_project, "A", doi="10.1/a")
