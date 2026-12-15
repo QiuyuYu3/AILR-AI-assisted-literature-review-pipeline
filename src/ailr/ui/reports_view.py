@@ -521,7 +521,7 @@ def register_callbacks(app: Any) -> None:
         from ailr.exports.methods import build_methods_skeleton
         from ailr.exports.prisma import build_prisma_report, build_prisma_svg
         from ailr.exports.reliability import screening_decisions_csv
-        from ailr.exports.ris import export_includes_ris
+        from ailr.exports.ris import count_ris_missing_doi, export_includes_ris
         from ailr.exports.tables import extraction_bundle_zip
 
         proj = get_project()
@@ -558,11 +558,11 @@ def register_callbacks(app: Any) -> None:
             return no_update, dbc.Alert(f"Export failed: {e}", color="danger", className="mb-0 py-1")
         msg: Any = f"Downloaded {filename}"
         if trig == "report-dl-ris":
-            missing = proj.db.count_sources_missing_doi(proj.project_id)
+            missing = count_ris_missing_doi(proj)
             if missing:
                 msg = dbc.Alert(
-                    f"Downloaded {filename}. Note: {missing} source(s) have no DOI — after the Zotero round-trip "
-                    "these may not re-link by DOI (they fall back to title matching). Add DOIs on the Sources tab.",
+                    f"Downloaded {filename}. Note: {missing} record(s) in this file have no DOI, so after the Zotero "
+                    "round-trip they may not re-link by DOI (they fall back to title matching). Add DOIs on the Sources tab.",
                     color="warning", className="mb-0 py-1",
                 )
         return dcc.send_string(content, filename), msg

@@ -28,10 +28,17 @@ def _source_to_record(src: Source) -> dict:
     return rec
 
 
-def export_includes_ris(project: Project) -> str:
+def _ris_sources(project: Project) -> list[Source]:
     # The full-text queue's rule: abstract screening settled on include, duplicates left out.
-    sources = project.db.list_full_text_candidates(
+    return project.db.list_full_text_candidates(
         project.project_id, workflow=project.config.screening_workflow("abstract")
     )
-    records = [_source_to_record(s) for s in sources]
+
+
+def export_includes_ris(project: Project) -> str:
+    records = [_source_to_record(s) for s in _ris_sources(project)]
     return rispy.dumps(records, implementation=_NoHeaderWriter)
+
+
+def count_ris_missing_doi(project: Project) -> int:
+    return sum(1 for s in _ris_sources(project) if not (s.doi or "").strip())

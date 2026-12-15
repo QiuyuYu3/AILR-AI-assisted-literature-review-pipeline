@@ -22,7 +22,8 @@ from ailr.exports.tables import (
     extraction_table_json,
 )
 from ailr.reviewers import ExtractionResult
-from tests.helpers import add_source, settle, vote
+from ailr.ui import reports_view
+from tests.helpers import add_source, callbacks_of, component_text, settle, vote
 
 _SCHEMA = """\
 include_suggested: []
@@ -273,6 +274,17 @@ class TestFinalExport:
         db.mark_source_duplicate(_add_included_source(export_project, "flagged duplicate"), True)
 
         assert [r["title"] for r in rispy.loads(export_includes_ris(export_project))] == ["settled include"]
+
+    def test_the_missing_doi_note_counts_the_records_in_the_file(self, export_project, click):
+        db = export_project.db
+        _add_included_source(export_project, "in the file, no DOI")
+        with_doi = add_source(export_project, "in the file, with DOI", doi="10.1/in")
+        settle(db, with_doi, "include", stage="abstract")
+        _add_included_source(export_project, "not screened, no DOI", include=False)
+
+        click("report-dl-ris")
+        _data, msg = callbacks_of(reports_view)["_download"](None, None, None, None, 1, None, None, None)
+        assert "Note: 1 record(s) in this file have no DOI" in component_text(msg)
 
     def test_submit_markers_never_reach_the_export(self, export_project):
         sid = _add_included_source(export_project)
