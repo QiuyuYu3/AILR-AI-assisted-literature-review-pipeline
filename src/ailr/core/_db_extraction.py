@@ -251,15 +251,23 @@ class ExtractionMixin:
     # Save writes only field rows (draft); Submit additionally writes a '_submitted' marker.
     # All "extracted / by whom / done" logic keys off the marker, not the presence of fields.
 
-    def mark_extraction_submitted(self, source_id: int, reviewer_id: str) -> None:
-        if self.has_submitted(source_id, reviewer_id):
-            return      # a re-submit after an edit is still one reviewer's submission
+    def mark_extraction_submitted(self, source_id: int, reviewer_id: str, confirmed_empty: list[str] | None = None) -> None:
+        """The marker also records the fields the reviewer confirmed empty when the submit reminder asked."""
+        value = json.dumps({"confirmed_empty": sorted(confirmed_empty)} if confirmed_empty else True)
         try:
-            self._conn.execute(
-                "INSERT INTO extractions (source_id, extractor_type, extractor_id, field_name, value, prompt_version) "
-                "VALUES (?, 'human', ?, '_submitted', ?, 'submit')",
-                (source_id, reviewer_id, json.dumps(True)),
-            )
+            if self.has_submitted(source_id, reviewer_id):
+                # A re-submit after an edit is still one reviewer's submission; only what they confirmed changes.
+                self._conn.execute(
+                    "UPDATE extractions SET value = ? WHERE source_id = ? AND extractor_type = 'human' "
+                    "AND extractor_id = ? AND field_name = '_submitted'",
+                    (value, source_id, reviewer_id),
+                )
+            else:
+                self._conn.execute(
+                    "INSERT INTO extractions (source_id, extractor_type, extractor_id, field_name, value, prompt_version) "
+                    "VALUES (?, 'human', ?, '_submitted', ?, 'submit')",
+                    (source_id, reviewer_id, value),
+                )
             self._conn.commit()
         except sqlite3.Error as e:
             raise DatabaseError(f"Failed to mark extraction submitted: {e}") from e

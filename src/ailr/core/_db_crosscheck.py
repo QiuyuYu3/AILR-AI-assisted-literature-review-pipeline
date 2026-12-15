@@ -120,6 +120,18 @@ class CrossCheckMixin:
             out.append(d)
         return out
 
+    def human_quote_findings(self, project_id: int) -> list[dict]:
+        """Quote findings the deterministic cross-check stored against reviewers' extractions."""
+        rows = self._conn.execute(
+            "SELECT c.source_id, c.target_id, c.target_row_id, c.field_name, c.issue_code, c.reason "
+            "FROM cross_checks c JOIN sources s ON s.id = c.source_id "
+            "WHERE s.project_id = ? AND c.stage = 'extraction' AND c.target_type = 'human' "
+            "AND c.check_kind = 'deterministic' AND c.issue_code IN ('quote_not_found', 'value_not_in_quote') "
+            "ORDER BY c.id",
+            (project_id,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     def cross_checks_by_field(
         self, source_id: int, target_type: str = "ai", target_id: str | None = None
     ) -> dict[str, list[dict]]:

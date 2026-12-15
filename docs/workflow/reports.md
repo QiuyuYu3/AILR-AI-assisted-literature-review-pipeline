@@ -8,6 +8,10 @@ The **Summary** page is the dashboard you land on. It shows counts at each stage
 
 ![summary dashboard](../figures/summary.png)
 
+### Data check
+
+The **Data check** card on Summary lists problems in reviewers' submitted extractions: a required field left empty, a field left empty although the AI had a value or its value could not be read, and a value outside the field's options. If reviewers' records are included in cross-check (**Settings → Cross-check → Check human records**), it also lists the quote problems from the last cross-check run: a quote not found in the paper, or a value not found in its quote. Fields a reviewer confirmed empty when submitting are hidden by default; **Include fields confirmed empty** shows them. **Show details** opens the full list, filterable by column, and **Download CSV** saves it. Drafts are not checked until they are submitted.
+
 ## Reports
 
 The **Reports** page (split into **PRISMA & methods**, **Reliability & API**, and **Data exports** sub-tabs) assembles everything a methods section and a reproducibility appendix need:

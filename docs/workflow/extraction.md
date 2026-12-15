@@ -121,6 +121,8 @@ Where your value differs from the AI's, the field is **highlighted** and shows w
 
 While you verify, a **reader pane** beside the form shows the source; toggle it between the original **PDF** and the converted **Markdown**. Use **Save draft** to keep your edits without finalizing (if you leave the page without saving, your edits are not kept), and **Submit** to mark the paper done and return to the list.
 
+Before submitting, ailr checks the fields you verify. If any is empty although it is required, or the AI had a value for it, or the AI's value could not be read, a dialog lists them. **Go back and fill them** returns to the form; **Submit anyway** submits and records those fields as confirmed empty, which is the right answer when the paper does not report them. Under `independent` extraction the dialog only checks required fields, since the AI's values stay hidden until you submit. On a field with fixed options, choose **(empty)** to clear a value the AI picked.
+
 For a **repeating group**, the field is a small table: rows can be added *and* removed (select a row, then delete it), and rows left entirely blank are dropped when you save, so a mis-added row does not become an empty object in the data.
 
 :::{note}

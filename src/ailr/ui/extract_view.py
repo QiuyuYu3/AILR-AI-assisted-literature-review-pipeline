@@ -13,6 +13,9 @@ from dash import ALL, MATCH, Input, Output, State, ctx, dcc, html, no_update
 from ailr.core.config import ai_votes_for, save_stage_workflow
 from ailr.core.pdf_paths import resolve_markdown_path
 from ailr.core.source import Source
+from ailr.data_check import ISSUE_LABELS, Gap, field_gaps, show_value
+from ailr.data_check import ai_data_from_rows as _ai_data_from_rows
+from ailr.data_check import readable_ai_data as _readable_ai_data
 from ailr.extraction import FieldSpec, compose_schema
 from ailr.reviewers import QUOTE_SEPARATOR, ExtractionResult
 from ailr.ui import ai_runner
@@ -180,6 +183,22 @@ def layout() -> Any:
             # "fill all" picker only. The per-field buttons stay on the current run, which is
             # what the "AI proposed" line beside them shows.
             dcc.Store(id="extract-ai-versions", data={}),
+            # Submit runs a check first; this store is what actually submits, with the gaps the reviewer confirmed.
+            dcc.Store(id="extract-submit-go"),
+            dcc.Store(id="extract-confirm-pending", data=[]),
+            dbc.Modal(
+                [
+                    dbc.ModalHeader(dbc.ModalTitle("Submit with these fields empty?")),
+                    dbc.ModalBody(id="extract-confirm-body"),
+                    dbc.ModalFooter([
+                        dbc.Button("Go back and fill them", id="extract-confirm-back", color="secondary", outline=True),
+                        dbc.Button("Submit anyway", id="extract-confirm-submit", color="primary"),
+                    ]),
+                ],
+                id="extract-confirm-modal",
+                is_open=False,
+                size="lg",
+            ),
             html.Hr(className="my-1"),
 
             # ── Two independently-scrolling panes that flex-fill the remaining height ──
@@ -675,6 +694,52 @@ def register_callbacks(app: Any) -> None:
                 version_options,
                 "current" if versions else None)
 
+    # Submit first lists the verified fields left empty that need a look; the reviewer goes back or
+    # confirms, and only the go store submits. In independent mode the AI stays hidden until submit.
+    @app.callback(
+        Output("extract-submit-go", "data"),
+        Output("extract-confirm-modal", "is_open"),
+        Output("extract-confirm-body", "children"),
+        Output("extract-confirm-pending", "data"),
+        Input("extract-submit", "n_clicks"),
+        State("extract-store", "data"),
+        State("shared-reviewer", "value"),
+        State({"type": "ex-value", "field": ALL}, "value"),
+        State({"type": "ex-value", "field": ALL}, "id"),
+        State({"type": "ex-grid", "field": ALL}, "rowData"),
+        State({"type": "ex-grid", "field": ALL}, "id"),
+        prevent_initial_call=True,
+    )
+    def _check_before_submit(n, store, reviewer, val_values, val_ids, grid_rows, grid_ids):
+        if not n:
+            return no_update, no_update, no_update, no_update
+        go = {"ts": time.time(), "confirmed": []}
+        sid = (store or {}).get("sid")
+        if not sid or not (reviewer or "").strip():
+            return go, False, no_update, []
+        project = get_project()
+        src = project.db.get_source(int(sid))
+        fields = compose_schema(project.root / project.config.extraction.schema_path)
+        if src is None or _missing_form_fields(fields, val_ids, grid_ids):
+            return go, False, no_update, []  # the action callback reports these
+        gaps = _submit_gaps(project, src, fields, val_values, val_ids, grid_rows, grid_ids)
+        if not gaps:
+            return go, False, no_update, []
+        return no_update, True, _gap_list(gaps), [g.field for g in gaps]
+
+    @app.callback(
+        Output("extract-submit-go", "data", allow_duplicate=True),
+        Output("extract-confirm-modal", "is_open", allow_duplicate=True),
+        Input("extract-confirm-submit", "n_clicks"),
+        Input("extract-confirm-back", "n_clicks"),
+        State("extract-confirm-pending", "data"),
+        prevent_initial_call=True,
+    )
+    def _confirm_submit(go_on, back, pending):
+        if ctx.triggered_id == "extract-confirm-submit" and go_on:
+            return {"ts": time.time(), "confirmed": list(pending or [])}, False
+        return no_update, False
+
     # Buttons that act on the open paper. Submit / move / duplicate finish the paper and return to the
     # full-text list; Save persists a draft and stays put. Each is gated on its own n_clicks so a
     # fresh-mount callback fire can't trigger an action.
@@ -682,7 +747,7 @@ def register_callbacks(app: Any) -> None:
         Output("extract-store", "data", allow_duplicate=True),
         Output("extract-feedback", "children", allow_duplicate=True),
         Output("tabs", "data", allow_duplicate=True),
-        Input("extract-submit", "n_clicks"),
+        Input("extract-submit-go", "data"),
         Input("extract-save", "n_clicks"),
         Input("extract-move-ft", "n_clicks"),
         Input("extract-move-screen", "n_clicks"),
@@ -713,7 +778,7 @@ def register_callbacks(app: Any) -> None:
         fields = compose_schema(project.root / project.config.extraction.schema_path)
         workflow = project.config.extraction.workflow
 
-        if (trigger == "extract-save" and save) or (trigger == "extract-submit" and submit):
+        if (trigger == "extract-save" and save) or (trigger == "extract-submit-go" and submit):
             locked, _ = _compute_locked(db, src, rid, workflow)
             if locked:
                 return no_update, no_update, no_update
@@ -732,11 +797,12 @@ def register_callbacks(app: Any) -> None:
             _save_extraction(db, src, rid, fields, val_values, val_ids, quote_values, quote_ids, grid_rows, grid_ids, include_autoaccept=False)
             return no_update, "Draft saved.", no_update
 
-        if trigger == "extract-submit" and submit:
+        if trigger == "extract-submit-go" and submit:
             ai_rows = {r["field_name"]: r for r in db.list_extractions(src.id, extractor_type="ai")}
+            confirmed = submit.get("confirmed") if isinstance(submit, dict) else None
             with db._conn.transaction():  # saved rows that never got marked submitted read as a draft
                 _save_extraction(db, src, rid, fields, val_values, val_ids, quote_values, quote_ids, grid_rows, grid_ids, ai_rows=ai_rows, include_autoaccept=True)
-                db.mark_extraction_submitted(src.id, rid)
+                db.mark_extraction_submitted(src.id, rid, confirmed_empty=confirmed)
             return no_update, no_update, "full_text"
 
         if trigger == "extract-move-ft" and move_ft:
@@ -969,60 +1035,6 @@ def _build_form(fields: list[FieldSpec], prefill_data: dict[str, Any] | None = N
     return [_field_block(f, prefill_data, ai_data, (unreadable or {}).get(f.name)) for f in fields]
 
 
-def _fits_field(field: FieldSpec, value: Any) -> bool:
-    if field.type == "object":
-        return isinstance(value, dict)
-    if not isinstance(value, list):
-        return False
-    return field.item_type != "object" or all(isinstance(item, dict) for item in value)
-
-
-def _structure_from_text(field: FieldSpec, value: Any) -> Any:
-    """JSON text back to the structure the field holds, or None when it is not that structure."""
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    # A bare string for a list of strings is one item, as an in-app run reads it.
-    if field.type == "list" and field.item_type != "object" and not text.startswith("["):
-        return [text]
-    try:
-        parsed = json.loads(text)
-    except ValueError:
-        return None
-    return parsed if _fits_field(field, parsed) else None
-
-
-def _readable_ai_data(fields: list[FieldSpec], ai_data: dict[str, Any] | None) -> tuple[dict[str, Any] | None, dict[str, str]]:
-    """AI values of object and list fields in the shape the form reads. Ones stored as JSON text (old
-    runs, imports) are parsed back; ones that cannot be read are blanked and returned as raw text, so
-    the form can say so rather than show an empty table."""
-    if not ai_data:
-        return ai_data, {}
-    out = dict(ai_data)
-    unreadable: dict[str, str] = {}
-    for f in fields:
-        if f.type not in ("object", "list") or f.name not in out:
-            continue
-        cell = out[f.name]
-        value, _ = _unwrap_cell(cell)
-        if value is None or (isinstance(value, str) and not value.strip()):
-            parsed = None
-        elif _fits_field(f, value):
-            parsed = value
-        else:
-            parsed = _structure_from_text(f, value)
-            if parsed is None:
-                unreadable[f.name] = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
-        # An object's quotes sit at its leaves, so it is held raw; the other shapes keep their wrapper.
-        if f.type == "object":
-            out[f.name] = parsed
-        elif isinstance(cell, dict) and "value" in cell:
-            out[f.name] = {**cell, "value": parsed}
-        else:
-            out[f.name] = parsed
-    return out, unreadable
-
-
 def _unreadable_note(raw: str | None) -> Any:
     if raw is None:
         return None
@@ -1078,17 +1090,6 @@ def _ai_grid_rows(fields: list[FieldSpec], ai_data: dict[str, Any] | None) -> di
         v, _ = _unwrap_cell(ai_data.get(f.name))
         if isinstance(v, list) and v:
             out[f.name] = [_with_row_key(_flatten_list_item(it, f.item_fields or [])) for it in v]
-    return out
-
-
-def _ai_data_from_rows(rows: Any) -> dict[str, Any]:
-    """Extraction rows -> the {field: cell} shape the form reads. Every value except an object is
-    wrapped as {value, quote, confidence}, lists of objects included, so the form can show the
-    row's source_quote; an object stays raw because its quotes sit at its leaves."""
-    out: dict[str, Any] = {}
-    for r in rows or []:
-        v = r["value"]
-        out[r["field_name"]] = v if isinstance(v, dict) else {"value": v, "quote": r.get("source_quote"), "confidence": r.get("confidence")}
     return out
 
 
@@ -1689,6 +1690,42 @@ def _missing_form_fields(fields: list[FieldSpec], val_ids: list, grid_ids: list)
     return sorted((want_values - have_values) | (want_grids - have_grids))
 
 
+def _submit_gaps(project: Any, src: Source, fields: list[FieldSpec], val_values: list, val_ids: list,
+                 grid_rows: list, grid_ids: list) -> list[Gap]:
+    values = {vid["field"]: v for vid, v in zip(val_ids, val_values)}
+    grids = {gid["field"]: r for gid, r in zip(grid_ids, grid_rows)}
+    record = {f.name: _form_value(f, values, {}, grids) for f in fields if f.verify}
+    if project.config.extraction.workflow != "verify":
+        return field_gaps(fields, record, compare_ai=False)
+    ai_data, unreadable = _readable_ai_data(fields, _ai_data_from_rows(project.db.list_extractions(src.id, extractor_type="ai")))
+    return field_gaps(fields, record, ai_data, unreadable)
+
+
+def _gap_list(gaps: list[Gap]) -> Any:
+    def _ai(g: Gap) -> str:
+        shown = show_value(g.value)
+        return f" (AI: {shown[:120]}{'…' if len(shown) > 120 else ''})" if shown else ""
+
+    return html.Div([
+        html.P("These fields are empty. If the paper does not report them, submit anyway and they are recorded "
+               "as confirmed empty; otherwise go back and fill them.", className="mb-2"),
+        html.Ul([html.Li([html.Strong(g.field), f": {ISSUE_LABELS.get(g.code, g.code)}", html.Span(_ai(g), className="text-muted")])
+                 for g in gaps], className="mb-0"),
+    ])
+
+
+def _form_value(field: FieldSpec, values: dict[str, Any], quotes: dict[str, Any], grids: dict[str, Any]) -> Any:
+    """A verified field's value as the form holds it, in the shape it is stored."""
+    if field.type == "object":
+        return {sub.name: {"value": values.get(f"{field.name}.{sub.name}"), "quote": quotes.get(f"{field.name}.{sub.name}")}
+                for sub in field.fields or []}
+    if field.type == "list" and field.item_type == "object":
+        return _clean_grid_rows(grids.get(field.name))
+    if field.type == "list":
+        return [line.strip() for line in str(values.get(field.name) or "").splitlines() if line.strip()]
+    return values.get(field.name)
+
+
 def _save_extraction(
     db: Any,
     src: Source,
@@ -1728,45 +1765,14 @@ def _save_extraction(
                     )
                 )
             continue
-        if field.type == "object":
-            obj: dict[str, Any] = {}
-            for sub in field.fields or []:
-                key = f"{field.name}.{sub.name}"
-                obj[sub.name] = {"value": values.get(key), "quote": quotes.get(key)}
-            results.append(
-                ExtractionResult(
-                    extractor_type="human", extractor_id=rid,
-                    field_name=field.name, value=obj, source_id=src.id,
-                    prompt_version="manual",
-                )
+        results.append(
+            ExtractionResult(
+                extractor_type="human", extractor_id=rid,
+                field_name=field.name, value=_form_value(field, values, quotes, grids),
+                source_quote=None if field.type in ("object", "list") else quotes.get(field.name),
+                source_id=src.id, prompt_version="manual",
             )
-        elif field.type == "list" and field.item_type == "object":
-            results.append(
-                ExtractionResult(
-                    extractor_type="human", extractor_id=rid,
-                    field_name=field.name, value=_clean_grid_rows(grids.get(field.name)),
-                    source_id=src.id, prompt_version="manual",
-                )
-            )
-        elif field.type == "list":
-            raw = values.get(field.name) or ""
-            items = [line.strip() for line in str(raw).splitlines() if line.strip()]
-            results.append(
-                ExtractionResult(
-                    extractor_type="human", extractor_id=rid,
-                    field_name=field.name, value=items, source_id=src.id,
-                    prompt_version="manual",
-                )
-            )
-        else:
-            results.append(
-                ExtractionResult(
-                    extractor_type="human", extractor_id=rid,
-                    field_name=field.name, value=values.get(field.name),
-                    source_quote=quotes.get(field.name), source_id=src.id,
-                    prompt_version="manual",
-                )
-            )
+        )
 
     db.insert_extractions(results)
 

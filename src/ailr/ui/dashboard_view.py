@@ -2,10 +2,13 @@
 
 from typing import Any
 
+import dash_ag_grid as dag
 import dash_bootstrap_components as dbc
-from dash import html
+from dash import Input, Output, State, dcc, html, no_update
 
 from ailr.core.config import ai_votes_for, team_size_for
+from ailr.data_check import project_issues
+from ailr.extraction import compose_schema
 from ailr.ui._project import get_project
 
 
@@ -17,7 +20,20 @@ def layout(reviewer: str = "") -> Any:
 
 
 def register_callbacks(app: Any) -> None:
-    pass
+    # All inputs live inside the Summary page, so these never fire while another tab is mounted.
+    @app.callback(Output("dc-collapse", "is_open"), Input("dc-toggle", "n_clicks"), State("dc-collapse", "is_open"),
+                  prevent_initial_call=True)
+    def _toggle_details(n, is_open):
+        return not is_open if n else no_update
+
+    @app.callback(Output("dc-grid", "rowData"), Input("dc-include-confirmed", "value"), State("dc-all", "data"),
+                  prevent_initial_call=True)
+    def _show_confirmed(include, rows):
+        return _visible_rows(rows or [], bool(include))
+
+    @app.callback(Output("dc-grid", "exportDataAsCsv"), Input("dc-export", "n_clicks"), prevent_initial_call=True)
+    def _export(n):
+        return bool(n)
 
 
 def _build_content(reviewer: str | None) -> Any:
@@ -87,6 +103,8 @@ def _build_content(reviewer: str | None) -> Any:
 
     my_done = db.count_reviewer_decisions(pid, rid) if rid else 0
 
+    data_check = _data_check_card(project)
+
     cards = [
         _stage_card(
             title="Import references",
@@ -154,6 +172,7 @@ def _build_content(reviewer: str | None) -> Any:
             + ([("awaiting reconciliation", awaiting_consensus, "warning")] if awaiting_consensus else [])
             + ([("cross-check flagged", crosscheck_flagged, "warning")] if crosscheck_flagged else []),
         ),
+        data_check,
         _stage_card(
             title="API usage",
             main_metric=f"{total_in + total_out:,}",
@@ -169,11 +188,7 @@ def _build_content(reviewer: str | None) -> Any:
         [
             *rows,
             html.Hr(),
-            html.P(
-                "PRISMA flow and methods skeleton: run `ailr export <project> --format prisma` "
-                "or `--format methods` on the command line.",
-                className="text-muted small",
-            ),
+            html.P("The PRISMA flow, methods text and data exports are on the Reports page.", className="text-muted small"),
         ],
         fluid=True,
     )
@@ -235,3 +250,71 @@ def _stage_card(
     if text and not outline:
         card_kwargs["inverse"] = text == "white"
     return dbc.Card(dbc.CardBody(body_children), **card_kwargs)
+
+
+def _visible_rows(rows: list[dict], include_confirmed: bool) -> list[dict]:
+    return rows if include_confirmed else [r for r in rows if not r.get("confirmed")]
+
+
+def _data_check_card(project: Any) -> Any:
+    """Issues in reviewers' submitted extractions: gaps they left, values outside the options, quote findings."""
+    try:
+        fields = compose_schema(project.root / project.config.extraction.schema_path)
+    except Exception:
+        return None
+    rows = project_issues(project.db, project.project_id, fields)
+    open_rows = _visible_rows(rows, False)
+    confirmed = len(rows) - len(open_rows)
+    counts: dict[str, int] = {}
+    for r in open_rows:
+        counts[r["issue"]] = counts.get(r["issue"], 0) + 1
+    note = [
+        f"{confirmed} empty field(s) the reviewer confirmed at submit are hidden. " if confirmed else "",
+        "Quote problems come from the last cross-check of reviewers' records "
+        "(Settings → Cross-check → Check human records, then run it on Full text → Workflow → AI extraction).",
+    ]
+    details = html.Div(
+        [
+            dbc.Button("Show details", id="dc-toggle", size="sm", color="link", className="p-0 me-3"),
+            dbc.Collapse(
+                [
+                    html.Div(
+                        [
+                            dbc.Checkbox(id="dc-include-confirmed", label="Include fields confirmed empty", value=False,
+                                         className="me-3 d-inline-block"),
+                            dbc.Button("Download CSV", id="dc-export", size="sm", color="secondary", outline=True),
+                        ],
+                        className="my-2",
+                    ),
+                    dcc.Store(id="dc-all", data=rows),
+                    dag.AgGrid(
+                        id="dc-grid",
+                        rowData=open_rows,
+                        columnDefs=[
+                            {"field": "paper", "minWidth": 260},
+                            {"field": "reviewer"},
+                            {"field": "field"},
+                            {"field": "issue", "minWidth": 200},
+                            {"field": "detail", "headerName": "Value / AI value", "minWidth": 220},
+                            {"field": "confirmed", "headerName": "Confirmed empty"},
+                        ],
+                        defaultColDef={"filter": True, "floatingFilter": True, "sortable": True, "resizable": True,
+                                       "wrapText": True, "autoHeight": True},
+                        dashGridOptions={"domLayout": "autoHeight", "pagination": True, "paginationPageSize": 20},
+                        csvExportParams={"fileName": "data_check.csv"},
+                        columnSize="sizeToFit",
+                        style={"height": None},
+                    ),
+                ],
+                id="dc-collapse",
+                is_open=False,
+            ),
+        ]
+    ) if rows else None
+    return _stage_card(
+        title="Data check",
+        main_metric=str(len(open_rows)),
+        main_label="issue(s) in submitted extractions",
+        sub_metrics=[(label, n, "warning") for label, n in sorted(counts.items())],
+        extra=html.Div([html.Small("".join(note), className="text-muted d-block mb-1"), details]),
+    )
