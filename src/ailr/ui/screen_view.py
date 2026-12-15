@@ -460,7 +460,7 @@ def layout() -> Any:
 
                     html.Hr(),
 
-                    dbc.Label("Filter", className="fw-bold"),
+                    dbc.Label("Filter", className="fw-bold d-block"),
 
                     dbc.Label("Tags", className="small mt-1"),
                     dbc.Select(

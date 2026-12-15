@@ -20,7 +20,7 @@ from ailr.extraction import (
 from ailr.ingest.schema_import import parse_schema_import
 from ailr.ui import version_ui
 from ailr.ui._common import prompt_view_toggle, render_prompt_body, with_help
-from ailr.ui._project import get_project, read_criteria
+from ailr.ui._project import get_project, read_criteria, read_criteria_set
 
 _VARS_KIND = "variables"
 
@@ -49,6 +49,11 @@ def _extraction_run_prompt() -> str:
     system = compose_extraction_prompt(
         _prompt_text(), criteria=criteria, schema_md=schema_md, additional=_additional_text()
     )
+    try:
+        ids = [c.id for c in read_criteria_set().criteria]
+    except Exception:
+        ids = []
+    first = ids[0] if ids else "<criterion id>"
     return (
         system + "\n\n"
         "=== OUTPUT — return ONLY this JSON, one object per paper ===\n"
@@ -57,10 +62,14 @@ def _extraction_run_prompt() -> str:
         '    "source_id": <id>,\n'
         '    "extraction": { "<field_name>": {"value": ..., "quote": "verbatim quote or null"}, ... },\n'
         '    "_flag_check": [\n'
-        '      {"criterion_id": "B1", "verdict": "PASS|FAIL|UNCERTAIN", "reason": "one sentence", "confidence": 1-10, "quote": "verbatim quote or null"}\n'
+        f'      {{"criterion_id": "{first}", "verdict": "PASS|FAIL|UNCERTAIN", "reason": "one sentence", "confidence": 1-10, "quote": "verbatim quote or null"}}\n'
         "    ]\n"
         "  }\n"
         "]\n\n"
+        + (f"Give one _flag_check entry for each criterion: {', '.join(ids)}.\n" if ids else "")
+        + "An object field holds its sub-fields, each with its own value and quote: "
+        '{"<sub_field>": {"value": ..., "quote": ...}, ...}. A list-of-objects field is a list of such objects, '
+        "one per occurrence, with no outer value/quote wrapper.\n\n"
         "=== PAPER TEXT (begins with source_id) ===\n<paste markdown/text here>"
     )
 
@@ -600,7 +609,7 @@ def variables_layout() -> Any:
         html.Hr(className="my-4"),
         with_help(
             html.H5("Human verification", className="mb-0 me-1"),
-            "Which extracted fields a human must check on the Extraction page. By default every field "
+            "Which extracted fields a human must check on the extraction form. By default every field "
             "is verified; pick fields here to accept the AI value as-is (no review).",
             "tmpl-verify-help",
             className="mt-0",

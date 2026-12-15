@@ -214,3 +214,17 @@ def test_preview_shows_criterion_ids():
 def test_preview_drops_entirely_empty_rows():
     rows = _ROWS + [{"id": "", "name": "  ", "pass_if": "", "fail_if": "", "uncertain_if": ""}]
     assert _render_preview(rows) == _render_preview(_ROWS)
+
+
+def test_the_run_externally_prompt_names_the_projects_criteria(tmp_project):
+    from ailr.criteria import save_criteria
+    from ailr.ui.template_view import _extraction_run_prompt
+
+    save_criteria(tmp_project.root / tmp_project.config.screening.criteria_structured, [
+        {"id": "I1", "name": "Topic", "pass_if": "On topic"},
+        {"id": "I2", "name": "Empirical", "pass_if": "Reports data"},
+    ])
+    prompt = _extraction_run_prompt()
+    assert '"criterion_id": "I1"' in prompt and '"B1"' not in prompt
+    assert "one _flag_check entry for each criterion: I1, I2" in prompt
+    assert "list-of-objects field is a list of such objects" in prompt

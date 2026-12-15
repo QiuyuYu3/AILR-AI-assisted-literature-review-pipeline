@@ -1,7 +1,7 @@
 """Import tab: bring bibliographic references into the project (drag-and-drop).
 
-Stage-specific imports live with their stage: Link PDFs (Zotero RIS) + Import markdown are on the
-Full-text review tab; Import AI extraction results is on the Extraction tab.
+Stage-specific imports live with their stage, under Full text -> Workflow: PDFs and markdown on
+Preparation, AI extraction results on AI extraction.
 """
 
 import base64
@@ -132,8 +132,8 @@ def layout() -> Any:
             html.H6("Recorded searches", className="small fw-bold"),
             html.Div(_searches_list(), id="import-searches-list", className="mb-3"),
             html.Small(
-                "Next steps live on their own tabs: link PDFs + convert/import markdown on Full-text review; "
-                "import AI extraction results on Extraction.",
+                "Next steps live under Full text → Workflow: PDFs and markdown on Preparation, "
+                "AI extraction results on AI extraction.",
                 className="text-muted",
             ),
         ]

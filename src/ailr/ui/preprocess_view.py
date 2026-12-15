@@ -218,7 +218,9 @@ def register_callbacks(app: Any) -> None:
             r = import_markdown_from_folder(get_project(), folder.strip())
         except Exception as e:
             return dbc.Alert(f"Import failed: {e}", color="danger", className="py-1 mb-0"), no_update
-        msg = f"Imported {r['matched']} markdown file(s). Found {r['md_files_found']} .md, {len(r['unmatched'])} unmatched, {r['no_pdf_path']} source(s) without a linked PDF."
+        msg = (f"Imported {r['matched']} markdown file(s) from {r['md_files_found']} .md in the folder. "
+               f"{len(r['unmatched'])} paper(s) with a linked PDF had no matching .md; "
+               f"{r['no_pdf_path']} paper(s) have no linked PDF yet.")
         return dbc.Alert(msg, color="success", className="py-1 mb-0"), {"ts": time.time()}
 
     @app.callback(
