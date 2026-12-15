@@ -29,6 +29,29 @@ class TestDedupFunctions:
     def test_normalize_title(self):
         assert dedup.normalize_title("LAEO-Net++:  A   Deep Model!") == "laeo net a deep model"
 
+    def test_a_title_with_markup_matches_the_same_title_without(self):
+        assert dedup.normalize_title("Gene <i>FOXP2</i> &amp; speech") == dedup.normalize_title("Gene FOXP2 & speech")
+
+
+class TestStripMarkup:
+    def test_the_fragments_a_web_of_science_abstract_carries(self):
+        raw = "Featured Application:& nbsp;Our dataset helps.</p> & nbsp;</p> Despite advances, it is hard."
+        assert dedup.strip_markup(raw) == "Featured Application: Our dataset helps.\nDespite advances, it is hard."
+
+    def test_text_without_markup_is_returned_as_is(self):
+        raw = "p < 0.05 and x<y,  R&D  spending\n"
+        assert dedup.strip_markup(raw) is raw
+
+    def test_inline_tags_go_and_superscripts_keep_a_caret(self):
+        raw = "<jats:p>CO<sub>2</sub> rose 10<sup>-3</sup> in <i>vivo</i>; p &lt; 0.05</jats:p>"
+        assert dedup.strip_markup(raw) == "CO2 rose 10^-3 in vivo; p < 0.05"
+
+    def test_an_unknown_entity_and_an_unknown_tag_are_left_alone(self):
+        assert dedup.strip_markup("A &foo; B <pre>c</pre> &amp; d") == "A &foo; B <pre>c</pre> & d"
+
+    def test_a_title_keeps_one_line(self):
+        assert dedup.strip_markup("Part one<br/>part two", line_sep=" ") == "Part one part two"
+
     def test_a_doi_written_as_a_url_or_with_a_prefix_is_the_same_doi(self):
         a = Source(title="A", doi="10.1/abc")
         b = Source(title="A from another database", doi="https://doi.org/10.1/ABC")
@@ -216,6 +239,15 @@ class TestIngestPipeline:
         linked = _RIS_A.replace("DO  - 10.1/dyad", "DO  - https://doi.org/10.1/Dyad")
         tmp_project.ingest(_write_ris(tmp_path / "a.ris", [linked]), source_database="test")
         assert [s.doi for s in tmp_project.db.list_sources(tmp_project.project_id)] == ["10.1/Dyad"]
+
+    def test_markup_in_the_title_and_abstract_is_cleaned_on_import(self, tmp_project, tmp_path):
+        ris = _write_ris(tmp_path / "wos.ris", [
+            "TY  - JOUR", "TI  - Reading in <i>noisy</i> rooms", "AB  - Background:& nbsp;Noise matters.</p>",
+            "   & nbsp;</p>", "   Methods: we looked.", "ER  - ", "",
+        ])
+        tmp_project.ingest(ris, source_database="test")
+        [s] = tmp_project.db.list_sources(tmp_project.project_id)
+        assert (s.title, s.abstract) == ("Reading in noisy rooms", "Background: Noise matters.\nMethods: we looked.")
 
     def test_a_title_repeated_inside_one_file_is_imported_once(self, tmp_project, tmp_path):
         result = tmp_project.ingest(_write_ris(tmp_path / "twice.ris", [_RIS_A_BARE, _RIS_A]), source_database="test")

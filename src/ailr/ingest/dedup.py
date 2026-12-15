@@ -1,5 +1,6 @@
 """Deduplication: exact DOI match first, then exact title match, each guarded against merging distinct records."""
 
+import html
 import re
 import unicodedata
 
@@ -15,9 +16,40 @@ TITLE_MIN_WORDS = 4               # "Editorial", "Introduction", "Reply": too ge
 _DOI_PREFIX = re.compile(r"^(?:https?://)?(?:(?:dx|www)\.)?doi\.org/|^doi:\s*", re.IGNORECASE)
 _NO_ABSTRACT = {"no abstract available", "abstract not available", "no abstract"}
 
+# Named tags only, so "p < 0.05" or "x<y" is never mistaken for markup.
+_TAG = re.compile(
+    r"<(/?)(?:jats:)?(p|br|hr|div|span|i|em|b|strong|u|sc|italic|bold|title|sec|list|list-item|sup|sub|inf)"
+    r"(?=[\s/>])[^<>]*>",
+    re.IGNORECASE,
+)
+_BLOCK_TAGS = {"p", "br", "hr", "div", "title", "sec", "list", "list-item"}
+# Web of Science writes "&nbsp;" as "& nbsp;".
+_ENTITY = re.compile(r"&\s?(#\d+|#x[0-9a-f]+|[a-z][a-z0-9]*);", re.IGNORECASE)
+
+
+def _replace_tag(m: re.Match) -> str:
+    name = m.group(2).lower()
+    if name in _BLOCK_TAGS:
+        return "\n"
+    return "^" if name == "sup" and not m.group(1) else ""
+
+
+def _replace_entity(m: re.Match) -> str:
+    decoded = html.unescape(f"&{m.group(1)};")
+    return m.group(0) if decoded == f"&{m.group(1)};" else decoded
+
+
+def strip_markup(text: str | None, line_sep: str = "\n") -> str | None:
+    """Text with the HTML/JATS tags and entities some exports leave in titles and abstracts resolved."""
+    if not text or not (_TAG.search(text) or _ENTITY.search(text)):
+        return text
+    text = _ENTITY.sub(_replace_entity, _TAG.sub(_replace_tag, text))
+    lines = (re.sub(r"[ \t ]+", " ", line).strip() for line in text.split("\n"))
+    return line_sep.join(line for line in lines if line)
+
 
 def normalize_title(title: str) -> str:
-    title = title.lower()
+    title = strip_markup(title).lower()
     title = re.sub(r"[^\w\s]", " ", title)
     title = re.sub(r"\s+", " ", title)
     return title.strip()

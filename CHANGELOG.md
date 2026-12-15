@@ -29,6 +29,7 @@
 - Truncated or malformed AI responses now fail instead of being saved; token counts are complete.
 - Imported AI extractions take the per-criterion `_flag_check` the Run externally prompt asks for; it was dropped, so those papers kept waiting for the AI's verdict.
 - On a shared database, the first click after the laptop wakes from sleep no longer hangs on dead connections.
+- HTML tags and entities in imported titles and abstracts (e.g. `& nbsp;`, `</p>` from Web of Science) are removed.
 - The extraction form showed an empty table when the AI's rows were stored as text; it now reads them, or says it cannot and shows what the AI returned.
 - Variables added without Required are optional again: the form no longer stars them and cross-check no longer flags them when empty. The AI is still asked for every field.
 - An option the AI picked can be cleared on the extraction form: option lists start with "(empty)".

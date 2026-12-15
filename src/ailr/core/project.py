@@ -181,7 +181,8 @@ class Project:
         # DOI given as a link is stored bare.
         for s in sources:
             s.doi = dedup.bare_doi(s.doi)
-            s.abstract = dedup.clean_abstract(s.abstract)
+            s.title = dedup.strip_markup(s.title, line_sep=" ")
+            s.abstract = dedup.clean_abstract(dedup.strip_markup(s.abstract))
             s.project_id = self._project_id
             s.identification_route = identification_route  # the duplicates dropped below keep theirs too
 
