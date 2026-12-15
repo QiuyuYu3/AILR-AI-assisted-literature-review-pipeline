@@ -29,6 +29,7 @@
 - An option the AI picked can be cleared on the extraction form: option lists start with "(empty)".
 - The Run externally prompt names the project's own criterion IDs and shows how object and group fields nest; help texts no longer point to the removed Extraction page.
 - Creating a shared-database project from the Projects page no longer leaves an unused local database file.
+- The extraction reader shows the markdown when a paper has no PDF.
 - Compatibility with current Gemini, Claude and OpenAI reasoning models.
 - Shared projects: paths work across Windows, macOS and Linux; an unreachable Postgres no longer freezes the UI; a stale tab can no longer write into another project.
 - `ailr screen`, `extract`, `preprocess` and `ingest` exit 1 when papers fail.

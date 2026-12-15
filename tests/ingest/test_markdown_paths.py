@@ -136,6 +136,18 @@ def test_the_reader_renders_markdown_recorded_on_another_machine(tmp_project):
     assert out.children == "# Real content"
 
 
+def test_the_reader_shows_the_markdown_when_no_pdf_is_linked(tmp_project):
+    from ailr.ui.extract_view import reader_body
+    from tests.helpers import component_text
+
+    sid = tmp_project.db.insert_source(Source(title="A", project_id=tmp_project.project_id))
+    _md(tmp_project.root, sid, "# Real content")
+    tmp_project.db.update_markdown_path(sid, Path("data/markdown") / f"{sid}.md")
+
+    text = component_text(reader_body(tmp_project, sid, "pdf"))
+    assert "No PDF linked" in text and "# Real content" in text
+
+
 class TestAcrossOperatingSystems:
     """Teammates share one database from Windows, macOS and Linux."""
 

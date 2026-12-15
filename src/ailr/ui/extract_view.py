@@ -919,15 +919,19 @@ def reader_body(project: Any, sid: int, mode: str) -> Any:
     src = project.db.get_source(int(sid))
     if src is None:
         return ""
-    if mode == "pdf":
-        if not src.pdf_path:
-            return dbc.Alert("No PDF linked for this source.", color="warning")
+    if mode == "pdf" and src.pdf_path:
         return html.Iframe(src=f"/pdf/{sid}", style={"width": "100%", "height": "100%", "border": "none"})
     p = resolve_markdown_path(src.markdown_path, project.root, src.id)
     md_text = p.read_text(encoding="utf-8") if p else None
     if not md_text:
+        if mode == "pdf":
+            return dbc.Alert("No PDF linked for this source.", color="warning")
         return dbc.Alert("No markdown yet for this source.", color="info")
-    return dcc.Markdown(md_text, style={"height": "100%", "overflow": "auto"})
+    body = dcc.Markdown(md_text, style={"height": "100%", "overflow": "auto"})
+    if mode == "pdf":
+        return html.Div([html.Small("No PDF linked for this source, so its markdown is shown.", className="text-muted d-block mb-1"), body],
+                        style={"height": "100%", "display": "flex", "flexDirection": "column"})
+    return body
 
 
 def _source_card(root: Path, src: Source) -> Any:
