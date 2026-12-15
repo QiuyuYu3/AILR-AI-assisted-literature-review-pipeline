@@ -90,7 +90,13 @@ def test_enum_field_renders_a_select():
     f = FieldSpec(name="setting", type="string", enum=["lab", "home"])
     w = _widget(f)
     assert type(w).__name__ == "Select"
-    assert [o["value"] for o in w.options] == ["lab", "home"]
+    assert [o["value"] for o in w.options] == ["", "lab", "home"]
+
+
+def test_an_enum_value_the_ai_picked_can_be_cleared():
+    w = _widget(FieldSpec(name="setting", type="string", enum=["lab", "home"]), prefill="lab")
+    assert w.value == "lab" and w.options[0] == {"label": "(empty)", "value": ""}
+    assert w.placeholder == "(empty)"  # what the browser shows once "" is picked
 
 
 def test_numeric_field_renders_a_number_input():

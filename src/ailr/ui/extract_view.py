@@ -1413,7 +1413,10 @@ def _leaf_widget(field: FieldSpec, dotted: str, prefill_cell: Any = None, ai_cel
     if field.type == "string" and field.enum:
         value_widget = dbc.Select(
             id={"type": "ex-value", "field": dotted},
-            options=[{"label": e, "value": e} for e in field.enum],
+            # The blank choice lets a reviewer clear a value the AI picked when the paper does not report it.
+            options=[{"label": "(empty)", "value": ""}] + [{"label": e, "value": e} for e in field.enum],
+            # dbc puts a hidden placeholder first that also holds "", and the browser shows it once "" is picked.
+            placeholder="(empty)",
             **common,
         )
     elif field.type in ("integer", "number"):
