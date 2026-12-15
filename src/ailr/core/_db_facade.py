@@ -176,10 +176,14 @@ class _EngineConn:
         self._last_used = time.time()  # wall clock: macOS stops the monotonic clock during sleep
         _LIVE_FACADES.add(self)
 
+    def renew_pool(self):
+        """Drop every idle pooled connection; a request already waiting on a dead one still has to time out."""
+        self._engine.dispose()  # closes them without waiting on the other end
+
     def _renew_pool_if_idle(self):
         now = time.time()
         if self._fresh_pool_after_idle and now - self._last_used > _IDLE_POOL_RESET_SECONDS:
-            self._engine.dispose()  # closes the idle pooled connections without waiting on them
+            self.renew_pool()
         self._last_used = now
 
     def _thread_conn(self):

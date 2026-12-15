@@ -135,5 +135,8 @@ class Database(
         self._conn.commit()
         return cur.lastrowid
 
+    def renew_pool(self) -> None:
+        self._conn.renew_pool()
+
     def close(self) -> None:
         self._conn.close()

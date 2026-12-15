@@ -5,6 +5,7 @@
 ### Added
 - Submit reminder on the extraction form: fields left empty that are required or that the AI had filled are listed, and the ones you submit anyway are recorded as confirmed empty.
 - Data check on Summary: empty fields, values outside the options and quote problems in submitted extractions, with a filterable list and CSV download.
+- Reconnect to the database link under the project name on a shared database.
 
 ### Changed
 - Calibration κ counts uncertain as include, with the three-way κ alongside.

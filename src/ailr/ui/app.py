@@ -2,6 +2,7 @@
 
 import os
 import socket
+from datetime import datetime
 
 import dash_bootstrap_components as dbc
 from dash import ALL, Dash, Input, Output, State, dcc, html, no_update
@@ -84,6 +85,21 @@ def _build_sidebar():
         ],
         vertical=True,
         pills=True,
+    )
+
+
+def _reconnect_control():
+    return html.Div(
+        [
+            dbc.Button("Reconnect to the database", id="db-reconnect", color="link", size="sm", className="p-0 small"),
+            html.Span(id="db-reconnect-status", className="small text-muted ms-2"),
+            dbc.Tooltip(
+                "If clicks stop responding after the laptop slept or the network changed, this drops the old "
+                "connections so the next click connects afresh. A click that is already waiting finishes on its own.",
+                target="db-reconnect", placement="bottom",
+            ),
+        ],
+        className="mb-2",
     )
 
 
@@ -171,11 +187,24 @@ def build_app() -> Dash:
     def _app_header(_tab):
         if not has_project():
             return html.H4("ailr — no project open", className="mb-1 text-muted")
-        cfg = get_project().config
+        project = get_project()
+        cfg = project.config
         return [
             html.H4(f"ailr — {cfg.project.name}", className="mb-1"),
             html.P(workflow_summary(cfg), className="text-muted small mb-2"),
+            _reconnect_control() if project.db.dialect == "postgresql" else None,
         ]
+
+    @app.callback(
+        Output("db-reconnect-status", "children"),
+        Input("db-reconnect", "n_clicks"),
+        prevent_initial_call=True,
+    )
+    def _reconnect_database(n_clicks):
+        if not n_clicks:
+            return no_update
+        get_project().db.renew_pool()  # sends nothing over the old connections, so it answers while they hang
+        return f"Reconnected at {datetime.now():%H:%M:%S}"
 
     @app.server.before_request
     def _refuse_a_stale_page():

@@ -12,7 +12,7 @@ from ailr.core.database import Database
 from ailr.core.project import Project
 from ailr.core.source import Source
 from ailr.exceptions import DatabaseError
-from tests.helpers import add_source, count_decisions, set_config, settle, vote
+from tests.helpers import add_source, component_text, count_decisions, set_config, settle, vote
 
 SERVER = os.environ.get("AILR_TEST_POSTGRES_URL")
 pytestmark = pytest.mark.skipif(not SERVER, reason="AILR_TEST_POSTGRES_URL is not set")
@@ -150,3 +150,20 @@ def test_a_transaction_after_an_idle_spell_also_starts_a_fresh_pool(pg_db):
         pg_db.insert_source(Source(title="after sleep", project_id=pid_project))
     assert pg_db._engine.pool is not pool
     assert [s.title for s in pg_db.list_sources(pid_project)] == ["after sleep"]
+
+
+def _app_callbacks():
+    from ailr.ui.app import build_app
+
+    return {c["callback"].__wrapped__.__name__: c["callback"].__wrapped__
+            for c in build_app().callback_map.values() if "callback" in c}
+
+
+def test_reconnect_in_the_header_starts_a_fresh_pool(pg_project):
+    callbacks = _app_callbacks()
+    assert "Reconnect to the database" in component_text(callbacks["_app_header"]("dashboard"))
+    pg_project.db.list_sources(pg_project.project_id)
+    pool = pg_project.db._engine.pool
+    assert callbacks["_reconnect_database"](1).startswith("Reconnected at")
+    assert pg_project.db._engine.pool is not pool
+    assert pg_project.db.list_sources(pg_project.project_id) == []

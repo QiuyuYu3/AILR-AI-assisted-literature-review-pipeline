@@ -32,7 +32,7 @@ from ailr.ui import (
     template_view,
     workflow_view,
 )
-from tests.helpers import walk
+from tests.helpers import component_text, walk
 
 
 def test_build_app(seeded_project):
@@ -48,6 +48,16 @@ def test_build_app(seeded_project):
     # Losing this hook brings back the pool exhaustion that made every callback fail (test_db_pool).
     names = [f.__name__ for f in app.server.teardown_request_funcs.get(None, [])]
     assert "_release_db_conn" in names
+
+
+@pytest.mark.sqlite_project
+def test_a_local_project_offers_no_reconnect(tmp_project):
+    """A SQLite file has no connection that can go stale, so the header keeps quiet about it."""
+    from ailr.ui.app import build_app
+
+    [header] = [c["callback"].__wrapped__ for c in build_app().callback_map.values()
+                if "callback" in c and c["callback"].__wrapped__.__name__ == "_app_header"]
+    assert "Reconnect" not in component_text(header("dashboard"))
 
 
 def test_build_app_registers_every_views_callbacks(seeded_project):
