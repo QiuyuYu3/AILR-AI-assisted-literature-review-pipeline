@@ -11,10 +11,16 @@ from dataclasses import dataclass, field
 from ailr.core.project import Project
 from ailr.core.source import Source
 from ailr.criteria import resolve_criteria
-from ailr.exceptions import LLMError
+from ailr.exceptions import ConfigError, InputNotFoundError, LLMError
+from ailr.extraction import compose_schema
 from ailr.flag_check import normalize_flag_check
 from ailr.ingest.dedup import normalize_doi
-from ailr.reviewers import ExtractionResult, ScreeningDecision, _complete_verdicts
+from ailr.reviewers import (
+    ExtractionResult,
+    ScreeningDecision,
+    _complete_verdicts,
+    _unwrap_value_quote,
+)
 from ailr.tasks.extract import _avg_flag_confidence, _derive_ft_decision
 
 
@@ -122,6 +128,10 @@ def import_ai_results(project: Project, records: list[dict], *, extractor_id: st
     db = project.db
     summary = ImportResultsSummary(total_records=len(records))
     _, criterion_ids = resolve_criteria(project.root, project.config.screening)
+    try:
+        schema = {f.name: f for f in compose_schema(project.root / project.config.extraction.schema_path)}
+    except (InputNotFoundError, ConfigError):
+        schema = {}
 
     for i, rec, src in _pick_records(project, records, summary):
         extraction = rec.get("extraction") or {}
@@ -152,6 +162,15 @@ def import_ai_results(project: Project, records: list[dict], *, extractor_id: st
                     value, quote, confidence = payload.get("value"), payload.get("quote"), payload.get("confidence")
                 else:
                     value, quote, confidence = payload, None, None
+                spec = schema.get(field_name)
+                if spec is not None and spec.type in ("object", "list"):
+                    # Structured fields written out as JSON text are parsed back, as an in-app run does.
+                    try:
+                        value, inner_quote = _unwrap_value_quote(value, with_quotes=True, field=spec)
+                        quote = quote or inner_quote
+                    except LLMError:
+                        summary.errors.append(f"record {i} (#{src.id}): {field_name} is JSON text that does not parse; "
+                                              f"stored as given, so the extraction form shows it as unreadable")
                 db.insert_extraction(
                     ExtractionResult(
                         extractor_type="ai",

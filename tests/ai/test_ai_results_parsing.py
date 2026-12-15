@@ -10,6 +10,7 @@
 import json
 
 import pytest
+import yaml
 
 from ailr.core._db_screening import _flag_check_from_raw
 from ailr.core.source import Source
@@ -286,6 +287,31 @@ class TestImportAiExtraction:
         assert rows["design"]["value"] == "observational"
         assert rows["design"]["source_quote"] is None
         assert db.get_latest_ai_decision(sid, stage="full_text")["decision"] == "include"
+
+    def _schema_with_rows(self, project):
+        (project.root / "schema.yaml").write_text(yaml.safe_dump({"include_core": False, "fields": [
+            {"name": "tasks", "type": "list", "item_type": "object",
+             "item_fields": [{"name": "task_name", "type": "string"}]},
+        ]}, sort_keys=False), encoding="utf-8")
+
+    def test_rows_sent_as_json_text_are_stored_as_rows(self, tmp_project):
+        self._schema_with_rows(tmp_project)
+        sid = add_source(tmp_project)
+        summary = import_ai_results(tmp_project, [{"source_id": sid, "extraction": {
+            "tasks": {"value": '[{"task_name": "free play"}]', "quote": "they played"}}}])
+        [row] = tmp_project.db.list_extractions(sid, extractor_type="ai")
+        assert row["value"] == [{"task_name": "free play"}]
+        assert row["source_quote"] == "they played"
+        assert summary.errors == []
+
+    def test_rows_that_do_not_parse_are_kept_and_reported(self, tmp_project):
+        self._schema_with_rows(tmp_project)
+        sid = add_source(tmp_project)
+        broken = '[{"task_name": "free play"'
+        summary = import_ai_results(tmp_project, [{"source_id": sid, "extraction": {"tasks": broken}}])
+        [row] = tmp_project.db.list_extractions(sid, extractor_type="ai")
+        assert row["value"] == broken
+        assert len(summary.errors) == 1 and "tasks" in summary.errors[0]
 
     def test_reimport_replaces_prior_ai_extraction(self, tmp_project):
         db = tmp_project.db

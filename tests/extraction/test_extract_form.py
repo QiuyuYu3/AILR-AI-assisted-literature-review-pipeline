@@ -7,10 +7,12 @@ screen and the schema on disk have drifted apart.
 """
 
 import pytest
+import yaml
 
 from ailr.core.source import Source
 from ailr.extraction import FieldSpec
 from ailr.reviewers import QUOTE_SEPARATOR, ExtractionResult
+from ailr.ui import extract_view
 from ailr.ui.extract_view import (
     _ROW_KEY,
     _ai_compare_values,
@@ -22,11 +24,13 @@ from ailr.ui.extract_view import (
     _leaf_widget,
     _missing_form_fields,
     _number_like,
+    _readable_ai_data,
     _save_extraction,
     _split_quotes,
     _strip_nested_quotes,
     _unwrap_cell,
 )
+from tests.helpers import callbacks_of, component_text, find_by_id
 
 
 def _fields() -> list[FieldSpec]:
@@ -262,6 +266,97 @@ def test_ai_versions_reads_old_runs_through_the_current_schema():
     versions, _ = _ai_versions(superseded, [f for f in _fields() if f.verify], ai_data)
     assert set(versions["run0"]["values"]) == {"design"}
     assert "n_dyads" not in versions["run0"]["values"]
+
+
+# ----- AI values not stored in the shape the form reads ------------------------------------------
+
+
+def _readable(*pairs):
+    return _readable_ai_data([f for f in _fields() if f.verify], _ai_data_from_rows(_rows(*pairs)))
+
+
+def test_rows_stored_as_json_text_are_read_back_into_rows():
+    data, unreadable = _readable(("tasks", '[{"task_name": "free play"}]', "q"))
+    assert data["tasks"] == {"value": [{"task_name": "free play"}], "quote": "q", "confidence": None}
+    assert unreadable == {}
+    assert [r["task_name"] for r in _ai_grid_rows(_fields(), data)["tasks"]] == ["free play"]
+
+
+def test_rows_that_do_not_parse_are_reported_instead_of_an_empty_table():
+    broken = '[{"task_name": "free play", "minutes": 5'
+    data, unreadable = _readable(("tasks", broken, None))
+    assert unreadable == {"tasks": broken}
+    assert data["tasks"]["value"] is None
+    assert _ai_grid_rows(_fields(), data) == {}
+
+
+def test_rows_that_are_not_objects_are_reported():
+    _, unreadable = _readable(("tasks", ["free play", "puzzle"], None))
+    assert set(unreadable) == {"tasks"} and "free play" in unreadable["tasks"]
+
+
+def test_an_object_stored_as_text_or_wrapped_is_read_back():
+    data, unreadable = _readable(("sample", '{"age": {"value": "adults"}}', None))
+    assert data["sample"] == {"age": {"value": "adults"}} and unreadable == {}
+    data, _ = _readable(("sample", {"value": {"age": "adults"}, "quote": "q"}, None))
+    assert data["sample"] == {"age": "adults"}
+
+
+def test_an_object_that_does_not_parse_is_reported():
+    data, unreadable = _readable(("sample", "adults from Japan", None))
+    assert unreadable == {"sample": "adults from Japan"} and data["sample"] is None
+
+
+def test_a_bare_string_for_a_list_of_strings_is_one_item():
+    data, unreadable = _readable(("modality", "audio", None))
+    assert data["modality"]["value"] == ["audio"] and unreadable == {}
+
+
+def test_well_formed_and_empty_values_pass_through_untouched():
+    raw = _ai_data_from_rows(_rows(
+        ("design", "observational", None),
+        ("tasks", [{"task_name": "free play"}], None),
+        ("modality", None, None),
+        ("sample", "", None),
+    ))
+    data, unreadable = _readable_ai_data([f for f in _fields() if f.verify], raw)
+    assert unreadable == {}
+    assert {k: data[k] for k in ("design", "tasks", "modality")} == {k: raw[k] for k in ("design", "tasks", "modality")}
+
+
+def test_an_earlier_run_with_rows_as_text_still_fills_the_grid():
+    superseded = _runs_of(("2026-07-01 08:00:00", _rows(("tasks", '[{"task_name": "puzzle"}]', None))))
+    ai_data = _ai_data_from_rows(_rows(("design", "observational", None)))
+    versions, _ = _ai_versions(superseded, [f for f in _fields() if f.verify], ai_data)
+    assert [r["task_name"] for r in versions["run0"]["grids"]["tasks"]] == ["puzzle"]
+
+
+class TestTheOpenPaperWithUnreadableRows:
+    """Through the page's own render callback: a reviewer used to see an empty table and no hint."""
+
+    def _paper(self, project, value):
+        (project.root / "schema.yaml").write_text(yaml.safe_dump({"include_core": False, "fields": [
+            {"name": "tasks", "type": "list", "item_type": "object",
+             "item_fields": [{"name": "task_name", "type": "string"}]},
+        ]}, sort_keys=False), encoding="utf-8")
+        sid = project.db.insert_source(Source(title="Dyadic play", project_id=project.project_id))
+        project.db.insert_extraction(ExtractionResult(
+            extractor_type="ai", extractor_id="gpt", field_name="tasks", value=value, source_id=sid))
+        return sid
+
+    def test_the_form_shows_what_the_ai_returned(self, tmp_project):
+        broken = '[{"task_name": "free play"'
+        sid = self._paper(tmp_project, broken)
+        out = callbacks_of(extract_view)["_render"]({"sid": sid}, "r1", None)
+        text = component_text(out[1])
+        assert "could not be read" in text and broken in text
+
+    def test_rows_stored_as_text_prefill_the_grid(self, tmp_project):
+        sid = self._paper(tmp_project, '[{"task_name": "free play"}]')
+        out = callbacks_of(extract_view)["_render"]({"sid": sid}, "r1", None)
+        grid = find_by_id(out[1], {"type": "ex-grid", "field": "tasks"})
+        assert [r["task_name"] for r in grid.rowData] == ["free play"]
+        assert "could not be read" not in component_text(out[1])
 
 
 # ----- the runs _FakeDb stands in for -----------------------------------------------------------

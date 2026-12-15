@@ -639,8 +639,9 @@ def register_callbacks(app: Any) -> None:
                     True, True, "", {}, hidden, *blank_useall)
 
         ai_data: dict[str, Any] | None = None
+        unreadable: dict[str, str] = {}
         if workflow == "verify":
-            ai_data = _ai_data_from_rows(ai_rows)
+            ai_data, unreadable = _readable_ai_data(fields, _ai_data_from_rows(ai_rows))
         # Only the version picker needs the retired runs up front; elsewhere the AI panel fetches
         # them itself, and it may bail out before it gets that far.
         superseded = db.list_superseded_ai_runs(src.id) if ai_data else None
@@ -663,7 +664,7 @@ def register_callbacks(app: Any) -> None:
         current = versions.get("current", {})
 
         return (_source_card(project.root, src),
-                _build_form(verify_fields, prefill_data=prefill_data, ai_data=ai_data),
+                _build_form(verify_fields, prefill_data=prefill_data, ai_data=ai_data, unreadable=unreadable),
                 _ai_panel(db, src, workflow, rid, ai_rows=ai_rows, superseded=superseded, fields=fields),
                 False, False, "",
                 current.get("values", {}),
@@ -959,8 +960,78 @@ def _source_card(root: Path, src: Source) -> Any:
     )
 
 
-def _build_form(fields: list[FieldSpec], prefill_data: dict[str, Any] | None = None, ai_data: dict[str, Any] | None = None) -> list[Any]:
-    return [_field_block(f, prefill_data, ai_data) for f in fields]
+def _build_form(fields: list[FieldSpec], prefill_data: dict[str, Any] | None = None, ai_data: dict[str, Any] | None = None,
+                unreadable: dict[str, str] | None = None) -> list[Any]:
+    return [_field_block(f, prefill_data, ai_data, (unreadable or {}).get(f.name)) for f in fields]
+
+
+def _fits_field(field: FieldSpec, value: Any) -> bool:
+    if field.type == "object":
+        return isinstance(value, dict)
+    if not isinstance(value, list):
+        return False
+    return field.item_type != "object" or all(isinstance(item, dict) for item in value)
+
+
+def _structure_from_text(field: FieldSpec, value: Any) -> Any:
+    """JSON text back to the structure the field holds, or None when it is not that structure."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    # A bare string for a list of strings is one item, as an in-app run reads it.
+    if field.type == "list" and field.item_type != "object" and not text.startswith("["):
+        return [text]
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        return None
+    return parsed if _fits_field(field, parsed) else None
+
+
+def _readable_ai_data(fields: list[FieldSpec], ai_data: dict[str, Any] | None) -> tuple[dict[str, Any] | None, dict[str, str]]:
+    """AI values of object and list fields in the shape the form reads. Ones stored as JSON text (old
+    runs, imports) are parsed back; ones that cannot be read are blanked and returned as raw text, so
+    the form can say so rather than show an empty table."""
+    if not ai_data:
+        return ai_data, {}
+    out = dict(ai_data)
+    unreadable: dict[str, str] = {}
+    for f in fields:
+        if f.type not in ("object", "list") or f.name not in out:
+            continue
+        cell = out[f.name]
+        value, _ = _unwrap_cell(cell)
+        if value is None or (isinstance(value, str) and not value.strip()):
+            parsed = None
+        elif _fits_field(f, value):
+            parsed = value
+        else:
+            parsed = _structure_from_text(f, value)
+            if parsed is None:
+                unreadable[f.name] = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+        # An object's quotes sit at its leaves, so it is held raw; the other shapes keep their wrapper.
+        if f.type == "object":
+            out[f.name] = parsed
+        elif isinstance(cell, dict) and "value" in cell:
+            out[f.name] = {**cell, "value": parsed}
+        else:
+            out[f.name] = parsed
+    return out, unreadable
+
+
+def _unreadable_note(raw: str | None) -> Any:
+    if raw is None:
+        return None
+    return dbc.Alert(
+        [
+            html.Div("The AI's value for this field could not be read, so nothing was filled in from it. "
+                     "Enter it from the paper, or re-run AI extraction for this paper. What the AI returned:"),
+            html.Pre(raw, className="mb-0 mt-1",
+                     style={"whiteSpace": "pre-wrap", "maxHeight": "12rem", "overflowY": "auto", "fontSize": "0.75rem"}),
+        ],
+        color="warning",
+        className="py-2 px-3 small",
+    )
 
 
 def _ai_compare_values(fields: list[FieldSpec], ai_data: dict[str, Any] | None) -> dict[str, Any]:
@@ -1030,7 +1101,7 @@ def _ai_versions(superseded: list[dict], fields: list[FieldSpec], ai_data: dict[
     }}
     options = [{"label": "Current AI run", "value": "current"}]
     for i, run in enumerate(superseded):
-        data = _ai_data_from_rows(run["rows"])
+        data, _ = _readable_ai_data(fields, _ai_data_from_rows(run["rows"]))
         key = f"run{i}"
         versions[key] = {
             "label": f"the AI run of {run['timestamp']}",
@@ -1053,7 +1124,8 @@ def _use_ai_button(field: str, label: str = "Use", btn_type: str = "ex-use") -> 
     )
 
 
-def _field_block(field: FieldSpec, prefill_data: dict[str, Any] | None, ai_data: dict[str, Any] | None) -> Any:
+def _field_block(field: FieldSpec, prefill_data: dict[str, Any] | None, ai_data: dict[str, Any] | None,
+                 unreadable: str | None = None) -> Any:
     if field.type == "object":
         pre_sub = prefill_data.get(field.name) if prefill_data else None
         if not isinstance(pre_sub, dict):
@@ -1071,7 +1143,7 @@ def _field_block(field: FieldSpec, prefill_data: dict[str, Any] | None, ai_data:
             for sub in field.fields or []
         ]
         return dbc.Card(
-            dbc.CardBody([html.H6(field.name), _desc(field)] + inner),
+            dbc.CardBody([html.H6(field.name), _desc(field), _unreadable_note(unreadable)] + inner),
             className="mb-2",
         )
 
@@ -1088,6 +1160,7 @@ def _field_block(field: FieldSpec, prefill_data: dict[str, Any] | None, ai_data:
                 [
                     html.H6(f"{field.name} (list of objects)"),
                     _desc(field),
+                    _unreadable_note(unreadable),
                     dag.AgGrid(
                         id={"type": "ex-grid", "field": field.name},
                         columnDefs=column_defs,
@@ -1145,6 +1218,7 @@ def _field_block(field: FieldSpec, prefill_data: dict[str, Any] | None, ai_data:
                     [
                         html.H6(f"{field.name} (list of {field.item_type})"),
                         _desc(field),
+                        _unreadable_note(unreadable),
                         dbc.Textarea(
                             id={"type": "ex-value", "field": field.name},
                             placeholder="one item per line",
