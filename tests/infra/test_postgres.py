@@ -141,3 +141,31 @@ def test_a_project_created_on_postgres_makes_no_local_sqlite_file(tmp_path, pg_u
         assert not (tmp_path / "shared" / "data" / "review.sqlite").exists()
     finally:
         project.db.close()
+
+
+# ----- a laptop that slept -----
+
+
+def test_after_an_idle_spell_the_next_request_starts_a_fresh_pool(pg_db):
+    """Pooled connections can die unnoticed while a laptop sleeps, and pre-ping would wait out the OS timeout on each."""
+    pid_project = pg_db.get_or_create_project("p")
+    pg_db._conn.release_thread_connection()
+    pool = pg_db._engine.pool
+    pg_db.list_sources(pid_project)
+    pg_db._conn.release_thread_connection()
+    assert pg_db._engine.pool is pool  # a short pause keeps the pool
+
+    pg_db._conn._last_used -= 301
+    pg_db.list_sources(pid_project)
+    assert pg_db._engine.pool is not pool
+
+
+def test_a_transaction_after_an_idle_spell_also_starts_a_fresh_pool(pg_db):
+    pid_project = pg_db.get_or_create_project("p")
+    pg_db._conn.release_thread_connection()
+    pool = pg_db._engine.pool
+    pg_db._conn._last_used -= 301
+    with pg_db._conn.transaction():
+        pg_db.insert_source(Source(title="after sleep", project_id=pid_project))
+    assert pg_db._engine.pool is not pool
+    assert [s.title for s in pg_db.list_sources(pid_project)] == ["after sleep"]

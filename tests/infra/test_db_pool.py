@@ -102,3 +102,11 @@ def test_a_live_thread_that_never_releases_keeps_the_slot(facade):
     finally:
         stop.set()
         t.join()
+
+
+def test_sqlite_keeps_its_pool_after_an_idle_spell(facade):
+    """Only a server connection can die while a laptop sleeps; a local file has nothing to renew."""
+    pool = facade._engine.pool
+    facade._last_used -= 3600
+    _query(facade)
+    assert facade._engine.pool is pool

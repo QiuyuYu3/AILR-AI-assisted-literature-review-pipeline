@@ -4,6 +4,7 @@ import json
 import re
 import sqlite3
 import threading
+import time
 import weakref
 from contextlib import contextmanager
 from datetime import date, datetime
@@ -171,11 +172,20 @@ class _EngineConn:
         # per HTTP connection, so without an explicit reap the pool runs dry.
         self._held: dict = {}
         self._held_lock = threading.Lock()
+        self._fresh_pool_after_idle = engine.dialect.name == "postgresql"  # pooled connections die unnoticed in a laptop sleep
+        self._last_used = time.time()  # wall clock: macOS stops the monotonic clock during sleep
         _LIVE_FACADES.add(self)
+
+    def _renew_pool_if_idle(self):
+        now = time.time()
+        if self._fresh_pool_after_idle and now - self._last_used > _IDLE_POOL_RESET_SECONDS:
+            self._engine.dispose()  # closes the idle pooled connections without waiting on them
+        self._last_used = now
 
     def _thread_conn(self):
         c = getattr(self._tls, "conn", None)
         if c is None or c.closed:
+            self._renew_pool_if_idle()
             self._reap_dead_threads()
             # Without AUTOCOMMIT every standalone statement costs three round trips
             # (implicit BEGIN, the statement, then ROLLBACK/COMMIT) instead of one:
@@ -265,6 +275,7 @@ class _EngineConn:
         tx_conn = getattr(self._tls, "tx_conn", None)
         conn = tx_conn if tx_conn is not None else self._thread_conn()
         result = conn.execute(compiled, pdict)
+        self._last_used = time.time()
         if is_write:
             if want_id:  # INSERT ... RETURNING id
                 row = result.fetchone()
@@ -310,6 +321,7 @@ class _EngineConn:
             return
         # Not registered in self._held: the finally below always returns it, and the only thing
         # that skips a finally is interpreter shutdown, which takes the pool with it.
+        self._renew_pool_if_idle()
         conn = self._engine.connect()
         trans = conn.begin()
         self._tls.tx_conn = conn
@@ -366,6 +378,8 @@ _POOL_SIZE = 10
 _POOL_OVERFLOW = 20
 # The default 30s meant an exhausted pool froze the UI for half a minute before erroring.
 _POOL_TIMEOUT = 10
+# Idle longer than this and the pool is presumed dead (laptop slept, network changed).
+_IDLE_POOL_RESET_SECONDS = 300
 # Bounds on a silent or unreachable server, which otherwise blocks a request until the OS gives up.
 _CONNECT_TIMEOUT = 10
 _PG_KEEPALIVES = {
