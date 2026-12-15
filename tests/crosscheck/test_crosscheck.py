@@ -101,8 +101,8 @@ def test_number_absent_from_its_quote_is_flagged():
 
 def test_number_formatting_difference_is_not_flagged():
     """A whole number stored as a float reads 48.0; the paper says 48."""
-    fields = [FieldSpec(name="n_dyads", type="number")]
-    rows = [_row("n_dyads", 48.0, "We tested 48 dyads")]
+    fields = [FieldSpec(name="n_participants", type="number")]
+    rows = [_row("n_participants", 48.0, "We tested 48 dyads")]
     assert check_extraction(rows, fields, "# Method\n\nWe tested 48 dyads in the lab.") == []
 
 

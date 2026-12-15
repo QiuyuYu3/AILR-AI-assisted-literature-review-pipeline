@@ -35,7 +35,7 @@ fields:
   - name: sample
     type: object
     fields:
-      - name: n_dyads
+      - name: n_participants
         type: integer
 """
 
@@ -59,7 +59,7 @@ def _seed_extraction(db, sid):
     for name, value, quote in [
         ("design", "observational", "we observed dyads in the lab"),
         ("modalities", ["audio", "video"], "audio and video were recorded"),
-        ("sample", {"n_dyads": {"value": 24, "quote": "24 dyads participated"}}, None),
+        ("sample", {"n_participants": {"value": 24, "quote": "24 dyads participated"}}, None),
     ]:
         db.insert_extraction(ExtractionResult(
             extractor_type="ai", extractor_id="gpt", field_name=name,
@@ -89,8 +89,8 @@ class TestCsvExport:
         assert row["design_quote"] == "we observed dyads in the lab"   # the 0.21 regression
         assert json.loads(row["modalities"]) == ["audio", "video"]
         assert row["modalities_quote"] == "audio and video were recorded"  # list fields too
-        assert row["sample.n_dyads"] == "24"
-        assert row["sample.n_dyads_quote"] == "24 dyads participated"  # nested quotes too
+        assert row["sample.n_participants"] == "24"
+        assert row["sample.n_participants_quote"] == "24 dyads participated"  # nested quotes too
 
     def test_sources_without_extraction_are_skipped(self, export_project):
         _add_included_source(export_project, "empty")
@@ -121,7 +121,7 @@ class TestJsonExport:
         [rec] = json.loads(extraction_table_json(export_project))
         assert rec["source_id"] == sid
         assert rec["fields"]["design"] == {"value": "observational", "quote": "we observed dyads in the lab"}
-        assert rec["fields"]["sample"]["n_dyads"] == {"value": 24, "quote": "24 dyads participated"}
+        assert rec["fields"]["sample"]["n_participants"] == {"value": 24, "quote": "24 dyads participated"}
         assert rec["fields"]["modalities"] == {
             "value": ["audio", "video"], "quote": "audio and video were recorded",
         }

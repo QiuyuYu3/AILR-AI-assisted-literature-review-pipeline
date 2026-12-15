@@ -8,7 +8,7 @@ On the **Import** page, drop a **RIS / BibTeX / CSV** export of your search resu
 
 ![import](../figures/import.png)
 
-Each imported record becomes a **source** with its bibliographic metadata (title, abstract, authors, year, journal, DOI/PMID). HTML tags and entities that some exports leave in titles and abstracts (Web of Science writes `& nbsp;` and `</p>`, for example) are removed on import, so they appear neither on the cards nor in the AI's prompt. Records imported before this cleaning keep the text as it was.
+Each imported record becomes a **source** with its bibliographic metadata (title, abstract, authors, year, journal, DOI/PMID). HTML tags and entities that some exports leave in titles and abstracts (Web of Science writes `& nbsp;` and `</p>`, for example) are removed on import, so they appear neither on the cards nor in the AI's prompt.
 
 :::{note}
 This bibliographic metadata is **never re-extracted by the AI**. It is the trusted record, and is joined back into every export by `source_id`. The AI only ever adds what the *full text* contains, so your citations stay authoritative.

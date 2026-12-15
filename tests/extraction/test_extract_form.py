@@ -37,7 +37,7 @@ def _fields() -> list[FieldSpec]:
     """One field of every shape _field_block knows how to render."""
     return [
         FieldSpec(name="design", type="string"),
-        FieldSpec(name="n_dyads", type="integer"),
+        FieldSpec(name="n_participants", type="integer"),
         FieldSpec(name="modality", type="list", item_type="string"),
         FieldSpec(name="sample", type="object", fields=[
             FieldSpec(name="age", type="string"),
@@ -51,7 +51,7 @@ def _fields() -> list[FieldSpec]:
     ]
 
 
-_ALL_VALUE_IDS = [{"field": n} for n in ("design", "n_dyads", "modality", "sample.age", "sample.country")]
+_ALL_VALUE_IDS = [{"field": n} for n in ("design", "n_participants", "modality", "sample.age", "sample.country")]
 _ALL_GRID_IDS = [{"field": "tasks"}]
 
 
@@ -60,7 +60,7 @@ _ALL_GRID_IDS = [{"field": "tasks"}]
 
 def test_expected_form_keys_per_field_type():
     values, grids = _expected_form_keys([f for f in _fields() if f.verify])
-    assert values == {"design", "n_dyads", "modality", "sample.age", "sample.country"}
+    assert values == {"design", "n_participants", "modality", "sample.age", "sample.country"}
     assert grids == {"tasks"}
 
 
@@ -276,7 +276,7 @@ def test_ai_versions_reads_old_runs_through_the_current_schema():
     ai_data = _ai_data_from_rows(_rows(("design", "observational", None)))
     versions, _ = _ai_versions(superseded, [f for f in _fields() if f.verify], ai_data)
     assert set(versions["run0"]["values"]) == {"design"}
-    assert "n_dyads" not in versions["run0"]["values"]
+    assert "n_participants" not in versions["run0"]["values"]
 
 
 # ----- AI values not stored in the shape the form reads ------------------------------------------
@@ -398,10 +398,10 @@ class TestSupersededRunsAgainstTheRealDb:
         db = tmp_project.db
         sid = self._source(tmp_project)
         self._retired_row(db, sid, "design", "observational", "2026-07-28 14:31:59")
-        self._retired_row(db, sid, "n_dyads", 24, "2026-07-28 14:32:01")
+        self._retired_row(db, sid, "n_participants", 24, "2026-07-28 14:32:01")
 
         [run] = db.list_superseded_ai_runs(sid)
-        assert {r["field_name"] for r in run["rows"]} == {"design", "n_dyads"}
+        assert {r["field_name"] for r in run["rows"]} == {"design", "n_participants"}
 
     def test_runs_minutes_apart_split_newest_first(self, tmp_project):
         db = tmp_project.db
@@ -418,12 +418,12 @@ class TestSupersededRunsAgainstTheRealDb:
         db = tmp_project.db
         same = self._source(tmp_project)
         self._retired_row(db, same, "design", "a", "2026-07-28 14:00:00")
-        self._retired_row(db, same, "n_dyads", 1, "2026-07-28 14:02:00")
+        self._retired_row(db, same, "n_participants", 1, "2026-07-28 14:02:00")
         assert len(db.list_superseded_ai_runs(same)) == 1
 
         split = self._source(tmp_project)
         self._retired_row(db, split, "design", "a", "2026-07-28 14:00:00")
-        self._retired_row(db, split, "n_dyads", 1, "2026-07-28 14:02:01")
+        self._retired_row(db, split, "n_participants", 1, "2026-07-28 14:02:01")
         assert len(db.list_superseded_ai_runs(split)) == 2
 
     def test_the_live_ai_extraction_is_not_history(self, tmp_project):
@@ -484,7 +484,7 @@ def _do_save(db, src, *, include_autoaccept, ai_rows=None):
 def test_draft_writes_only_the_fields_a_human_verifies(tmp_project, source):
     ai_rows = {"doi_note": {"value": "10.1/x", "source_quote": "in the abstract"}}
     saved = _do_save(tmp_project.db, source, include_autoaccept=False, ai_rows=ai_rows)
-    assert set(saved) == {"design", "n_dyads", "modality", "sample", "tasks"}
+    assert set(saved) == {"design", "n_participants", "modality", "sample", "tasks"}
 
 
 def test_draft_shapes_each_field_type_correctly(tmp_project, source):

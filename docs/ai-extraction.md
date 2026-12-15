@@ -51,7 +51,7 @@ For a schema with a number, an enum, and a repeating group, the AI returns each 
 
 ```json
 {
-  "sample_size": { "value": 42, "quote": "Forty-two dyads participated..." },
+  "sample_size": { "value": 42, "quote": "Forty-two adults participated..." },
   "country":     { "value": "USA", "quote": "...United States" },
   "measures":    { "value": ["fNIRS", "eye tracking"], "quote": "...recorded with fNIRS and eye tracking" },
   "tasks": [

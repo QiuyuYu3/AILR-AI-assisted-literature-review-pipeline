@@ -111,7 +111,7 @@ The LLM layer's agreement rate is **not** an accuracy measure — the checker se
 
 ### Its prompt
 
-The cross-check prompt is in the collapsed **Cross-check prompt** section of the **Prompt** tab, beside the extraction prompt it judges. ailr ships a default, so you only need to touch it if your variables need domain-specific guidance — for example, that N in your literature means dyads rather than individual participants, which belongs in **additional instructions**. Under *Advanced* you can edit the whole scaffold; keep the `{{project_name}}`, `{{schema_md}}` and `{{additional}}` markers so ailr can fill them in. Saving writes `prompts/crosscheck.txt` into your project; delete that file to fall back to the built-in prompt, or use **Restore built-in prompt**.
+The cross-check prompt is in the collapsed **Cross-check prompt** section of the **Prompt** tab, beside the extraction prompt it judges. ailr ships a default, so you only need to touch it if your variables need domain-specific guidance. For example, if N in your literature means households rather than individual participants, say so in **additional instructions**. Under *Advanced* you can edit the whole scaffold; keep the `{{project_name}}`, `{{schema_md}}` and `{{additional}}` markers so ailr can fill them in. Saving writes `prompts/crosscheck.txt` into your project; delete that file to fall back to the built-in prompt, or use **Restore built-in prompt**.
 
 ## 5. Verify and edit
 

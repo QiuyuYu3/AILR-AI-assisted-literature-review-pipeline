@@ -30,11 +30,11 @@ from ailr.ui import extract_view, screen_view
 from tests.helpers import StubClient, add_source, callbacks_of, component_text, count_decisions
 
 _LIST_FIELD = FieldSpec(name="study_design", type="list", item_type="string")
-_INT_FIELD = FieldSpec(name="n_dyads", type="integer")
+_INT_FIELD = FieldSpec(name="n_participants", type="integer")
 _OBJ_FIELD = FieldSpec(name="task", type="object", fields=[FieldSpec(name="name", type="string")])
 _OBJ_LIST_FIELD = FieldSpec(
-    name="dyadic_features", type="list", item_type="object",
-    item_fields=[FieldSpec(name="dyadic_feature_name", type="string")],
+    name="measures", type="list", item_type="object",
+    item_fields=[FieldSpec(name="measure_name", type="string")],
 )
 
 
@@ -94,9 +94,9 @@ class TestParseJsonBlob:
             _unwrap_value_quote('{"name": "free play"', with_quotes=True, field=_OBJ_FIELD)
 
     def test_malformed_list_of_object_string_raises(self):
-        # The real 0.32 corruption: an unescaped quote inside a long dyadic_features blob.
-        raw = '[{"dyadic_feature_name": "the ("quiet moments") measure"}]'
-        with pytest.raises(LLMError, match="dyadic_features"):
+        # An unescaped quote inside a long list-of-objects value.
+        raw = '[{"measure_name": "the ("quiet moments") measure"}]'
+        with pytest.raises(LLMError, match="measures"):
             _unwrap_value_quote(raw, with_quotes=True, field=_OBJ_LIST_FIELD)
 
     def test_error_names_the_field_and_tells_you_to_re_run(self):
@@ -115,8 +115,8 @@ class TestParseJsonBlob:
         assert value == '{"a": 1}' and quote == "q"
 
     def test_valid_json_string_still_parses(self):
-        value, _ = _unwrap_value_quote('[{"dyadic_feature_name": "gaze"}]', with_quotes=True, field=_OBJ_LIST_FIELD)
-        assert value == [{"dyadic_feature_name": "gaze"}]
+        value, _ = _unwrap_value_quote('[{"measure_name": "gaze"}]', with_quotes=True, field=_OBJ_LIST_FIELD)
+        assert value == [{"measure_name": "gaze"}]
 
 
 class TestDeriveFtDecision:
@@ -275,15 +275,15 @@ class TestImportAiExtraction:
         summary = import_ai_results(tmp_project, [{
             "source_id": sid,
             "extraction": {
-                "n_dyads": {"value": 24, "quote": "24 dyads participated"},
+                "n_participants": {"value": 24, "quote": "24 dyads participated"},
                 "design": "observational",  # bare value, no quote wrapper
             },
             "flag_check": {"decision": "include"},
         }])
         assert summary.imported == 1 and summary.fields_written == 2 and summary.flags_written == 1
         rows = {r["field_name"]: r for r in db.list_extractions(sid, extractor_type="ai")}
-        assert rows["n_dyads"]["value"] == 24
-        assert rows["n_dyads"]["source_quote"] == "24 dyads participated"
+        assert rows["n_participants"]["value"] == 24
+        assert rows["n_participants"]["source_quote"] == "24 dyads participated"
         assert rows["design"]["value"] == "observational"
         assert rows["design"]["source_quote"] is None
         assert db.get_latest_ai_decision(sid, stage="full_text")["decision"] == "include"

@@ -85,17 +85,17 @@ def _fields(*fields, wrap=True):
 
 
 _GROUP = {
-    "name": "dyadic_features", "type": "list", "item_type": "object", "description": "features",
+    "name": "measures", "type": "list", "item_type": "object", "description": "features",
     "item_fields": [{"name": "feature", "type": "string", "description": "name"}],
 }
 
 
 class TestSchemaImport:
     def test_an_object_or_a_bare_array_is_read(self):
-        f = {"name": "n_dyads", "type": "integer", "description": "dyads"}
+        f = {"name": "n_participants", "type": "integer", "description": "dyads"}
         for raw in (_fields(f), _fields(f, wrap=False)):
             fields, report = parse_schema_import(raw)
-            assert [x["name"] for x in fields] == ["n_dyads"] and not report.items
+            assert [x["name"] for x in fields] == ["n_participants"] and not report.items
 
     @pytest.mark.parametrize("raw", ["not json", '{"variables": []}', '"x"'])
     def test_anything_else_is_one_error_and_no_fields(self, raw):
@@ -136,11 +136,11 @@ class TestSchemaImport:
 
     def test_names_are_trimmed_so_padding_cannot_hide_a_duplicate(self):
         fields, report = parse_schema_import(_fields(
-            {"name": "n_dyads", "type": "integer", "description": "a"},
-            {"name": " n_dyads ", "type": "integer", "description": "b"},
+            {"name": "n_participants", "type": "integer", "description": "a"},
+            {"name": " n_participants ", "type": "integer", "description": "b"},
         ))
         assert [f["description"] for f in fields] == ["a"]
-        assert _messages(report) == ["n_dyads: duplicate field name"]
+        assert _messages(report) == ["n_participants: duplicate field name"]
 
     def test_a_leading_underscore_is_reserved(self):
         """Extraction rows named _submitted and _flag_check are bookkeeping, not variables."""
@@ -159,9 +159,9 @@ class TestSchemaImport:
             assert text in warnings
 
     def test_imported_fields_save_and_compose(self, tmp_path):
-        fields, _ = parse_schema_import(_fields({"name": "n_dyads", "type": "integer", "description": "dyads"}, _GROUP))
+        fields, _ = parse_schema_import(_fields({"name": "n_participants", "type": "integer", "description": "dyads"}, _GROUP))
         path = tmp_path / "schema.yaml"
         save_user_schema(path, False, [], fields)
         composed = {f.name: f for f in compose_schema(path)}
-        assert composed["n_dyads"].type == "integer"
-        assert [s.name for s in composed["dyadic_features"].item_fields] == ["feature"]
+        assert composed["n_participants"].type == "integer"
+        assert [s.name for s in composed["measures"].item_fields] == ["feature"]

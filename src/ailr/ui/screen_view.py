@@ -373,7 +373,7 @@ def ai_screening_panel() -> list[Any]:
                 html.Details(
                     [
                         html.Summary("Example record", className="small"),
-                        html.Pre('{"source_id": 12, "decision": "include", "confidence": 0.9,\n "reasoning": "dyadic interaction study", "matched_criteria": ["C1"]}',
+                        html.Pre('{"source_id": 12, "decision": "include", "confidence": 0.9,\n "reasoning": "meets all inclusion criteria", "matched_criteria": ["C1"]}',
                                  className="small", style={"fontSize": "0.72rem"}),
                     ],
                     className="mb-1",

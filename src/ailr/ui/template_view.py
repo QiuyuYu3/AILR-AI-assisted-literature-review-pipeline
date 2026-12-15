@@ -123,7 +123,7 @@ Rules:
 - write a description that fully DEFINES each field — what to extract and how to judge it. Do not shorten it to a bare label.
 - for any field with "enum" options, define what each option means inside the description (unless an option is self-evident) — the tool shows the model only the field name, its description, and the option list, so option meanings must live in the description.
 - if I pasted a codebook or existing prompt that already has per-field definitions or examples, PRESERVE that wording in the descriptions rather than condensing it.
-- inside a description, write any examples in single quotes (e.g., 'vocal synchrony') — do NOT use unescaped double quotes, or the JSON will be invalid
+- inside a description, write any examples in single quotes (e.g., 'reaction time') — do NOT use unescaped double quotes, or the JSON will be invalid
 - for things a paper can have many of, use type "list" + item_type "object" + item_fields (one entry each)
 - add "enum" only when the answer must be one of a fixed set of options
 - do NOT add inclusion/exclusion or "flag check" criteria as fields — the tool re-checks those from your criteria automatically; the schema is data fields only"""
@@ -433,7 +433,7 @@ def crosscheck_prompt_panel() -> list[Any]:
         dbc.Textarea(
             id="cc-additional",
             value=_crosscheck_additional_text(),
-            placeholder="e.g. In this literature N refers to the number of dyads, not individual participants.",
+            placeholder="e.g. In this literature N refers to the number of households, not individual participants.",
             style=_mono(120, 0.88),
         ),
         html.Div(

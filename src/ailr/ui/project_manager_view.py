@@ -83,7 +83,7 @@ def layout():
                                 [
                                     html.H5("New project", className="mb-3"),
                                     dbc.Label("Project name", className="small fw-bold"),
-                                    dbc.Input(id="pm-new-name", placeholder="e.g. dyadic-scoping-review", size="sm", className="mb-2"),
+                                    dbc.Input(id="pm-new-name", placeholder="e.g. my-scoping-review", size="sm", className="mb-2"),
                                     dbc.Label("Parent folder (where to create it)", className="small fw-bold"),
                                     dbc.Input(
                                         id="pm-new-parent",

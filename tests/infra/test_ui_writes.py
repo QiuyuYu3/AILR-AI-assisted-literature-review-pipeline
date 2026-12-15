@@ -69,12 +69,12 @@ class TestProtocolVersions:
         assert self._versions(tmp_project, "variables") == []
 
     def test_a_variables_save_records_a_version(self, tmp_project):
-        store = {"include_core": True, "include_suggested": [], "fields": [{"name": "n_dyads", "type": "integer"}]}
+        store = {"include_core": True, "include_suggested": [], "fields": [{"name": "n_participants", "type": "integer"}]}
 
         _press(template_view, ("tmpl-save", "n_clicks"), {("tmpl-save", "n_clicks"): 1, ("tmpl-store", "data"): store})
 
         [version] = self._versions(tmp_project, "variables")
-        assert json.loads(version["content"])["fields"][0]["name"] == "n_dyads"
+        assert json.loads(version["content"])["fields"][0]["name"] == "n_participants"
 
 
 class TestSourceEdit:

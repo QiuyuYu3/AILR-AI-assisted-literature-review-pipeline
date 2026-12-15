@@ -248,7 +248,7 @@ def layout() -> Any:
                     dbc.Label("Reasoning (applied to all)", className="mt-2"),
                     dbc.Textarea(
                         id="bulk-reasoning",
-                        placeholder="e.g. wrong population, not dyadic, ...",
+                        placeholder="e.g. wrong population, wrong study design, ...",
                         style={"height": "80px"},
                     ),
                     dbc.Button(

@@ -35,10 +35,10 @@ def test_an_enum_lists_null_as_an_option_too():
 
 def test_a_sub_field_inside_a_list_of_objects_is_nullable_too():
     field = FieldSpec(
-        name="dyadic_features", type="list", item_type="object",
+        name="measures", type="list", item_type="object",
         item_fields=[FieldSpec(name="feature", type="string")],
     )
-    sub = _props([field])["dyadic_features"]["items"]["properties"]["feature"]["properties"]["value"]
+    sub = _props([field])["measures"]["items"]["properties"]["feature"]["properties"]["value"]
     assert sub["type"] == ["string", "null"]
 
 
