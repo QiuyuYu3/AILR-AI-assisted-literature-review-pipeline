@@ -334,6 +334,18 @@ class ExtractionMixin:
         ).fetchall()
         return {r["source_id"] for r in rows}
 
+    def consensus_adjudicators(self, source_ids: list[int]) -> dict[int, str]:
+        """Who adjudicated each of these sources that has a consensus record."""
+        if not source_ids:
+            return {}
+        placeholders = ",".join("?" for _ in source_ids)
+        rows = self._conn.execute(
+            f"SELECT source_id, extractor_id FROM extractions "
+            f"WHERE source_id IN ({placeholders}) AND extractor_type = 'consensus' ORDER BY id",
+            source_ids,
+        ).fetchall()
+        return {r["source_id"]: r["extractor_id"] for r in rows}
+
     def consensus_adjudicator(self, source_id: int) -> str | None:
         row = self._conn.execute(
             "SELECT extractor_id FROM extractions WHERE source_id = ? AND extractor_type = 'consensus' "

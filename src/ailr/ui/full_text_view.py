@@ -213,6 +213,8 @@ def layout() -> Any:
             ),
             dbc.Col(
                 [
+                    dcc.Store(id="ft-mounted", data=True),
+                    html.Div(id="ft-cons-banner"),
                     html.Div(id="ft-action-banner"),
                     html.Div(id="ft-cards"),
                     html.Div(
@@ -289,6 +291,22 @@ def register_callbacks(app: Any) -> None:
             db.set_full_text_not_retrieved(int(triggered["source"]), bool(int(triggered["flag"])))
 
         return {"ts": time.time()}, no_update
+
+    @app.callback(
+        Output("ft-cons-banner", "children"),
+        Output("cons-saved", "data"),
+        Input("ft-mounted", "data"),
+        State("cons-saved", "data"),
+    )
+    def _consensus_banner(_mounted, saved):
+        # Shown once, on the page the consensus Save returns to.
+        if not saved:
+            return None, no_update
+        return dbc.Alert(
+            f"Consensus saved for #{saved.get('sid')} by {saved.get('by')}. To change or undo it, find the "
+            "paper under All and click Open comparison on its card.",
+            color="success", dismissable=True, className="py-2",
+        ), None
 
     @app.callback(
         Output("ft-action-banner", "children"),
@@ -687,10 +705,9 @@ def register_callbacks(app: Any) -> None:
         tags_by_source = db.get_tags_for_sources(page_ids)        # one-to-many, kept as its own query
         from ailr.ui.ai_runner import current_extraction_composed
         stale_ids = db.stale_ai_extraction_source_ids(pid, current_extraction_composed(project))
-        reconcile_ids = (
-            db.sources_needing_consensus(page_ids)
-            if project.config.extraction.workflow == "independent" else set()
-        )
+        independent_extraction = project.config.extraction.workflow == "independent"
+        reconcile_ids = db.sources_needing_consensus(page_ids) if independent_extraction else set()
+        adjudicators = db.consensus_adjudicators(page_ids) if independent_extraction else {}
         companions_by_source = db.list_study_companions(page_ids)
 
         cards = [
@@ -706,6 +723,7 @@ def register_callbacks(app: Any) -> None:
                 note_count=note_counts.get(s.id, 0),
                 stale=s.id in stale_ids,
                 needs_reconcile=s.id in reconcile_ids,
+                consensus_by=adjudicators.get(s.id),
                 companions=companions_by_source.get(s.id, []),
             )
             for s in page_sources
@@ -761,6 +779,7 @@ def _ft_card(
     note_count: int = 0,
     stale: bool = False,
     needs_reconcile: bool = False,
+    consensus_by: str | None = None,
     companions: list[dict] | None = None,
 ) -> Any:
     sid = src.id
@@ -867,6 +886,22 @@ def _ft_card(
             ],
             className="mt-2",
         )
+    elif consensus_by is not None:
+        reconciled: list[Any] = [
+            dbc.Button(
+                "Open comparison →",
+                id={"type": "ft-open-consensus", "source": sid},
+                size="sm", color="success", outline=True, className="me-2",
+            ),
+        ]
+        if can_extract:
+            reconciled.append(dbc.Button(
+                "Open extraction →",
+                id={"type": "ft-open-extract", "source": sid},
+                size="sm", color="primary", outline=True, className="me-2",
+            ))
+        reconciled.append(dbc.Badge(f"Consensus by {consensus_by}", color="success", className="align-middle"))
+        extract_row = html.Div(reconciled, className="mt-2")
     elif can_extract:
         # A saved draft claims a paper under `verify` just as a submission does, so the queue has to
         # show it — otherwise a paper someone is mid-way through still reads "To extract". Your own

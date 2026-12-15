@@ -164,7 +164,7 @@ The comparison keeps the same split screen as extraction: the paper on the left,
 
 For each disagreement, pick one reviewer's answer — its supporting quote comes along — or type a different final value with your own quote. Repeating groups and nested objects are decided **whole**: both reviewers' versions render as small tables so you can see how they differ, and you choose one. Aligning individual rows across two reviewers would mean guessing which row corresponds to which, and reviewers usually disagree about *how many* entries there are rather than about one cell.
 
-**Save consensus** writes the agreed record and takes the paper out of the queue; **Undo consensus** removes it and puts the paper back. Anyone can adjudicate, including one of the two extractors; whoever does is recorded on the record.
+**Save consensus** writes the agreed record, takes the paper out of the queue and returns you to the list with a confirmation. The paper's card (under **All**) then shows **Consensus by** and the adjudicator, with **Open comparison →** to change the decision or **Undo consensus**, which removes the record and puts the paper back in the queue. Anyone can adjudicate, including one of the two extractors; whoever does is recorded on the record. A value you type yourself is entered in the same kind of box the extraction form uses for that variable (a number box for numbers, one line per item for a list), so it is stored in the same form as the reviewers' answers.
 
 The consensus record is what **Extraction — final** exports. A paper that has not been reconciled yet exports as one row per reviewer (each labelled in the `extractor_id` column) rather than a silently merged row, so unfinished reconciliation is visible in the data.
 

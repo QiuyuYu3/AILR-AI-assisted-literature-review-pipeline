@@ -205,7 +205,7 @@ def _disagreement_row(field: FieldSpec, answers: list[tuple[str, Any, Any]], edi
     custom_widgets: list[Any] = []
     if editable:
         custom_widgets = [
-            dbc.Input(id={"type": "cons-custom", "field": field.name}, placeholder="a different final value", size="sm", className="mt-1"),
+            _custom_widget(field),
             dbc.Textarea(id={"type": "cons-custom-quote", "field": field.name}, placeholder="supporting quote (optional)", style={"height": "40px"}, className="mt-1"),
         ]
 
@@ -223,6 +223,37 @@ def _disagreement_row(field: FieldSpec, answers: list[tuple[str, Any, Any]], edi
         className="mb-2",
         style={"borderLeft": "3px solid #f0ad4e"},
     )
+
+
+def _custom_widget(field: FieldSpec) -> Any:
+    """The typed alternative, in the same kind of box the extraction form uses for this field type."""
+    cid = {"type": "cons-custom", "field": field.name}
+    if field.type in ("integer", "number"):
+        return dbc.Input(id=cid, type="number", step=1 if field.type == "integer" else "any",
+                         placeholder="a different final value", size="sm", className="mt-1")
+    if field.type == "string" and field.enum:
+        return dbc.Select(id=cid, options=[{"label": e, "value": e} for e in field.enum],
+                          placeholder="a different final value", size="sm", className="mt-1")
+    if field.type == "boolean":
+        return dbc.Select(id=cid, options=[{"label": "true", "value": "true"}, {"label": "false", "value": "false"}],
+                          placeholder="a different final value", size="sm", className="mt-1")
+    if field.type == "list":
+        return dbc.Textarea(id=cid, placeholder="a different final value, one per line",
+                            style={"height": "60px"}, className="mt-1")
+    return dbc.Input(id=cid, placeholder="a different final value", size="sm", className="mt-1")
+
+
+def _custom_value(field: FieldSpec, raw: Any) -> Any:
+    """What was typed, in the shape the extraction form stores for this field type."""
+    if field.type == "list":
+        return [line.strip() for line in str(raw or "").splitlines() if line.strip()]
+    if field.type == "boolean":
+        return raw == "true"
+    return raw
+
+
+def _is_typed(raw: Any) -> bool:
+    return raw is not None and str(raw).strip() != ""
 
 
 def _compare(project: Any, sid: int) -> tuple[list[tuple[FieldSpec, Any, Any]], list[Any], dict]:
@@ -334,6 +365,7 @@ def register_callbacks(app: Any) -> None:
         Output("cons-feedback", "children"),
         Output("cons-refresh", "data", allow_duplicate=True),
         Output("tabs", "data", allow_duplicate=True),
+        Output("cons-saved", "data", allow_duplicate=True),
         Input("cons-save", "n_clicks"),
         Input("cons-undo", "n_clicks"),
         State("cons-store", "data"),
@@ -351,30 +383,30 @@ def register_callbacks(app: Any) -> None:
         trigger = ctx.triggered_id
         sid = (store or {}).get("sid")
         if not sid:
-            return no_update, no_update, no_update
+            return no_update, no_update, no_update, no_update
         project = get_project()
         rid = (reviewer or "").strip()
 
         if trigger == "cons-undo" and undo_n:
             project.db.delete_consensus(int(sid))
             return dbc.Alert("Consensus removed — this paper is back in the queue.", color="secondary",
-                             className="py-1 mb-0"), {"ts": (undo_n or 0)}, no_update
+                             className="py-1 mb-0"), {"ts": (undo_n or 0)}, no_update, no_update
 
         if trigger != "cons-save" or not save_n:
-            return no_update, no_update, no_update
+            return no_update, no_update, no_update, no_update
         if not rid:
-            return dbc.Alert("Enter your reviewer ID at the top first.", color="warning", className="py-1 mb-0"), no_update, no_update
+            return dbc.Alert("Enter your reviewer ID at the top first.", color="warning", className="py-1 mb-0"), no_update, no_update, no_update
 
         chosen = {i["field"]: v for i, v in zip(pick_ids, picks)}
         custom = {i["field"]: v for i, v in zip(custom_ids, customs)}
         cquote = {i["field"]: v for i, v in zip(cquote_ids, cquotes)}
 
-        undecided = [f for f, v in chosen.items() if not v or (v == _CUSTOM and not str(custom.get(f) or "").strip())]
+        undecided = [f for f, v in chosen.items() if not v or (v == _CUSTOM and not _is_typed(custom.get(f)))]
         if undecided:
             return dbc.Alert(
                 f"Still undecided: {', '.join(undecided)}. Pick an answer for each (or type one).",
                 color="warning", className="py-1 mb-0",
-            ), no_update, no_update
+            ), no_update, no_update, no_update
 
         # The picks were made against the comparison as it stood when the page rendered, while the
         # agreed fields below are read fresh. If the other reviewer re-submitted in between, the two
@@ -385,8 +417,9 @@ def register_callbacks(app: Any) -> None:
                 "The extractions for this paper changed since you opened it — someone submitted "
                 "again. The comparison below has been refreshed; please redo your choices.",
                 color="warning", className="py-1 mb-0",
-            ), {"ts": (save_n or 0)}, no_update
+            ), {"ts": (save_n or 0)}, no_update, no_update
 
+        fields = {f.name: f for f in compose_schema(project.root / project.config.extraction.schema_path)}
         results = [
             ExtractionResult(extractor_type="consensus", extractor_id=rid, source_id=int(sid),
                              field_name=f.name, value=value, source_quote=quote, prompt_version="consensus")
@@ -394,7 +427,9 @@ def register_callbacks(app: Any) -> None:
         ]
         for fname, key in chosen.items():
             if key == _CUSTOM:
-                value, quote = custom.get(fname), cquote.get(fname)
+                spec = fields.get(fname)
+                value = _custom_value(spec, custom.get(fname)) if spec else custom.get(fname)
+                quote = cquote.get(fname)
             else:
                 picked = (state or {}).get(fname, {}).get(key) or {}
                 value, quote = picked.get("value"), picked.get("quote")
@@ -403,4 +438,4 @@ def register_callbacks(app: Any) -> None:
                                  field_name=fname, value=value, source_quote=quote, prompt_version="consensus")
             )
         project.db.save_consensus(int(sid), rid, results)
-        return no_update, {"ts": (save_n or 0)}, "full_text"
+        return no_update, {"ts": (save_n or 0)}, "full_text", {"sid": int(sid), "by": rid}
