@@ -338,7 +338,10 @@ class LLMReviewer(Reviewer):
         verdicts = None
         if flag_check:
             # The full-text verdict comes from these, so a paper missing any of them is not done.
-            verdicts = _complete_verdicts(normalize_flag_check(output.get("_flag_check")), criterion_ids)
+            try:
+                verdicts = _complete_verdicts(normalize_flag_check(output.get("_flag_check")), criterion_ids)
+            except LLMError as e:
+                raise LLMError(f"{e} Re-run this paper.") from e
         return SourceExtraction(
             source_id=source.id or 0,
             results=results,
@@ -415,7 +418,7 @@ def _add_flag_check_to_schema(tool_schema: ToolSchema, criterion_ids: list[str] 
 def _complete_verdicts(verdicts: list[dict[str, Any]] | None, criterion_ids: list[str] | None) -> list[dict[str, Any]]:
     """The verdicts for the known criteria, in order; LLMError unless every one is PASS, FAIL or UNCERTAIN."""
     if verdicts is None:
-        raise LLMError("The response had no usable _flag_check, so there is no full-text verdict. Re-run this paper.")
+        raise LLMError("There is no usable _flag_check, so there is no full-text verdict.")
     missing: list[str] = []
     if criterion_ids:
         by_id = {str(v.get("criterion_id")): v for v in verdicts}
@@ -425,8 +428,7 @@ def _complete_verdicts(verdicts: list[dict[str, Any]] | None, criterion_ids: lis
     if missing or invalid or not verdicts:
         named = ", ".join(missing + invalid) or "any criterion"
         raise LLMError(
-            f"The response's _flag_check has no valid verdict for {named}, so a full-text verdict would "
-            f"skip it. Re-run this paper."
+            f"The _flag_check has no valid verdict for {named}, so a full-text verdict would skip it."
         )
     return verdicts
 

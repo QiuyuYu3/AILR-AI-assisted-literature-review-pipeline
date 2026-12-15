@@ -198,7 +198,7 @@ class TestFlagCheckReadBack:
 
 class TestFlagCheckCompleteness:
     def test_a_criterion_the_model_skipped_fails_the_paper(self):
-        with pytest.raises(LLMError, match="I2, I3"):
+        with pytest.raises(LLMError, match=r"I2, I3, so a full-text verdict would skip it\. Re-run this paper\."):
             _extract_with({"I1": _verdict("PASS")})
 
     def test_the_flat_shape_keeps_its_fail(self):
@@ -601,7 +601,9 @@ class TestImportMessages:
 
         alert, _ = callbacks_of(extract_view)["_import_ai_results"](1, path, "model-a")
 
-        assert "_flag_check not used" in component_text(alert) and "C2" in component_text(alert)
+        text = component_text(alert)
+        assert "_flag_check not used" in text and "C2" in text and "import again" in text
+        assert "Re-run" not in text
 
 
 class TestExtractionValueRoundTrip:

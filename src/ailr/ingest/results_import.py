@@ -147,7 +147,7 @@ def import_ai_results(project: Project, records: list[dict], *, extractor_id: st
             try:
                 verdicts = _complete_verdicts(normalize_flag_check(rec["_flag_check"]), criterion_ids)
             except LLMError as e:
-                summary.errors.append(f"record {i} (#{src.id}): _flag_check not used: {e}")
+                summary.errors.append(f"record {i} (#{src.id}): _flag_check not used: {e} Fix it in the file and import again.")
         if decision is None and verdicts:
             decision = _derive_ft_decision(verdicts)
         # One transaction per record: a failure part-way through leaves the previous import whole.
