@@ -135,18 +135,7 @@ def create_project(
     """
     global _project
     root = Path(parent).resolve() / name
-    Project.init(root, mode=mode, project_type=project_type)
-    if database_url and database_url.strip():
-        import yaml
-
-        cfg_path = root / "lit_review.yaml"
-        try:
-            data = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
-        except (OSError, ValueError):
-            data = {}
-        data.setdefault("storage", {})["database_url"] = database_url.strip()
-        cfg_path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
-    _project = Project.load(root)
+    _project = Project.init(root, mode=mode, project_type=project_type, database_url=database_url)
     os.environ["AILR_PROJECT"] = str(root)  # so get_project() can reload in any thread
     add_recent_project(root)
     return _project

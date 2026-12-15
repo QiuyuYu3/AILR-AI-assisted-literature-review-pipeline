@@ -11,6 +11,7 @@ from typer.testing import CliRunner
 from ailr.cli import app
 from ailr.core._db_facade import _normalize_db_url
 from ailr.core.database import Database
+from ailr.core.project import Project
 from ailr.core.source import Source
 from ailr.exceptions import DatabaseError
 from tests.helpers import add_source, count_decisions, set_config, settle, vote
@@ -131,3 +132,12 @@ def test_a_write_on_a_pooled_session_the_server_ended_goes_through(pg_db, pg_url
 
     pg_db.insert_source(Source(title="after idle", project_id=pid_project))
     assert [s.title for s in pg_db.list_sources(pid_project)] == ["after idle"]
+
+
+def test_a_project_created_on_postgres_makes_no_local_sqlite_file(tmp_path, pg_url):
+    project = Project.init(tmp_path / "shared", database_url=pg_url)
+    try:
+        assert project.db.dialect == "postgresql"
+        assert not (tmp_path / "shared" / "data" / "review.sqlite").exists()
+    finally:
+        project.db.close()

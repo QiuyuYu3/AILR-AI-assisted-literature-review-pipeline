@@ -5,6 +5,8 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from ailr.core.config import Config, load_config
 from ailr.core.database import Database
 from ailr.core.source import Source, source_to_record
@@ -92,6 +94,7 @@ class Project:
         mode: str = "assisted",
         preset: Path | None = None,
         project_type: str = "scoping",
+        database_url: str | None = None,
     ) -> "Project":
         root = Path(root).resolve()
         config_path = root / "lit_review.yaml"
@@ -123,6 +126,12 @@ class Project:
             dst = root / dest_rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             _render_template(src.read_text(encoding="utf-8"), dst, substitutions)
+
+        # Written before the first open, so a shared-database project never makes a local SQLite file.
+        if database_url and database_url.strip():
+            data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+            data.setdefault("storage", {})["database_url"] = database_url.strip()
+            config_path.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
 
         return cls(root)
 
