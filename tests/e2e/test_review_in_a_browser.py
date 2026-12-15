@@ -99,14 +99,6 @@ def review(tmp_path):
     project.db.close()
 
 
-@pytest.fixture
-def browser():
-    with playwright.sync_playwright() as driver:
-        instance = driver.chromium.launch()
-        yield instance
-        instance.close()
-
-
 def _open_page(context, url: str, problems: list[str]):
     page = context.new_page()
     page.set_default_timeout(_TIMEOUT_MS)
