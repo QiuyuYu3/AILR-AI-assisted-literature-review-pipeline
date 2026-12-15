@@ -78,10 +78,49 @@ def layout() -> Any:
 # ----- Comparing two reviewers' answers -----------------------------------------------------
 
 
+_CELL_KEYS = {"value", "quote", "confidence"}
+
+
+def _is_cell(v: Any) -> bool:
+    return isinstance(v, dict) and "value" in v and set(v) <= _CELL_KEYS
+
+
+def _comparable(value: Any) -> Any:
+    """The value as the page shows it: quotes inside a group dropped, blank cells same as absent."""
+    if _is_cell(value):
+        return _comparable(value.get("value"))
+    if isinstance(value, dict):
+        return {k: c for k, v in value.items() if not _is_blank(c := _comparable(v))}
+    if isinstance(value, list):
+        return [_comparable(v) for v in value]
+    return value.strip() if isinstance(value, str) else value
+
+
+def _has_text(v: Any) -> bool:
+    return v is not None and str(v).strip() != ""
+
+
+def _with_quotes(values: list[Any]) -> Any:
+    """The first answer, with each group cell's missing quote taken from another reviewer's."""
+    first = values[0]
+    if not isinstance(first, dict):
+        return first
+    out = dict(first)
+    for k, cell in first.items():
+        if not _is_cell(cell) or _has_text(cell.get("quote")):
+            continue
+        quote = next((o[k]["quote"] for o in values[1:]
+                      if isinstance(o, dict) and _is_cell(o.get(k)) and _has_text(o[k].get("quote"))), None)
+        if quote is not None:
+            out[k] = {**cell, "quote": quote}
+    return out
+
+
 def _norm(value: Any) -> str:
     """Comparison key. Scalars compare as trimmed text; a plain list compares regardless of the
     order the reviewers happened to type it in; anything nested compares structurally."""
-    if value is None:
+    value = _comparable(value)
+    if _is_blank(value):
         return ""
     if isinstance(value, str):
         return value.strip()
@@ -116,7 +155,7 @@ def _is_blank(value: Any) -> bool:
 def _render_value(field: FieldSpec, value: Any) -> Any:
     """Read-only rendering of one reviewer's answer. Repeating groups and nested objects render as
     a small table so the difference is visible even though they are adjudicated whole."""
-    if _is_blank(value):
+    if _is_blank(_comparable(value)):
         return html.Span("(not filled in)", className="text-muted fst-italic")
     if field.type == "list" and field.item_type == "object" and isinstance(value, list):
         subs = [s.name for s in (field.item_fields or [])] or sorted({k for it in value if isinstance(it, dict) for k in it})
@@ -275,14 +314,17 @@ def _compare(project: Any, sid: int) -> tuple[list[tuple[FieldSpec, Any, Any]], 
         answers = [(rid, *_cell(per_reviewer.get(rid, {}).get(field.name))) for rid in submitters]
         keys = {_norm(v) for _rid, v, _q in answers}
         if len(keys) <= 1:
-            value, quote = (answers[0][1], answers[0][2]) if answers else (None, None)
+            value, quote = None, None
+            if answers:
+                value = _with_quotes([v for _rid, v, _q in answers])
+                quote = next((q for _rid, _v, q in answers if _has_text(q)), answers[0][2])
             agreed.append((field, value, quote))
             continue
         editable = field.type not in ("object",) and not (field.type == "list" and field.item_type == "object")
         cards.append(_disagreement_row(field, answers, editable))
-        state[field.name] = {
-            _norm(v): {"value": v, "quote": q} for _rid, v, q in answers
-        }
+        state[field.name] = {}
+        for _rid, v, q in answers:
+            state[field.name].setdefault(_norm(v), {"value": v, "quote": q})
     return agreed, cards, state
 
 

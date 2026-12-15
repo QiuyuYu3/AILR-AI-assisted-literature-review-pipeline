@@ -349,6 +349,61 @@ class TestConsensusComparison:
         agreed, cards, _state = _compare(tmp_project, sid)
         assert [f.name for f, _v, _q in agreed] == ["modalities"] and cards == []
 
+    _GROUP = [{"name": "sample", "type": "object", "fields": [{"name": "age_group", "type": "string"},
+                                                              {"name": "country", "type": "string"}]}]
+
+    @staticmethod
+    def _group(age, country, age_quote=""):
+        return {"age_group": {"value": age, "quote": age_quote}, "country": {"value": country, "quote": ""}}
+
+    def test_a_quote_inside_a_group_is_not_a_disagreement_and_is_kept(self, tmp_project):
+        """The page shows a group's values only, so two groups that read the same agree. The second
+        submitter's quote is not lost because the first left that quote empty."""
+        from ailr.ui.consensus_view import _compare
+
+        self._schema(tmp_project, self._GROUP)
+        sid = self._two_extractions(tmp_project, {"sample": self._group("adults", "Japan")},
+                                    {"sample": self._group("adults", "Japan", age_quote="aged 20 to 30")})
+        agreed, cards, _state = _compare(tmp_project, sid)
+        assert cards == []
+        [(_f, value, _q)] = agreed
+        assert value["age_group"] == {"value": "adults", "quote": "aged 20 to 30"}
+
+    def test_a_group_with_a_different_value_is_still_a_decision(self, tmp_project):
+        from ailr.ui.consensus_view import _compare
+
+        self._schema(tmp_project, self._GROUP)
+        sid = self._two_extractions(tmp_project, {"sample": self._group("adults", "Japan")},
+                                    {"sample": self._group("adults", "Korea")})
+        agreed, cards, state = _compare(tmp_project, sid)
+        assert agreed == [] and len(cards) == 1 and len(state["sample"]) == 2
+
+    def test_a_cleared_table_cell_is_not_a_disagreement(self, tmp_project):
+        """A cell typed in and then cleared is stored as "", one never touched is absent."""
+        from ailr.ui.consensus_view import _compare
+
+        self._schema(tmp_project, [{"name": "qc", "type": "list", "item_type": "object",
+                                    "item_fields": [{"name": "method", "type": "string"},
+                                                    {"name": "threshold", "type": "string"}]}])
+        sid = self._two_extractions(tmp_project, {"qc": [{"method": "SCI"}]},
+                                    {"qc": [{"method": "SCI", "threshold": ""}]})
+        _agreed, cards, _state = _compare(tmp_project, sid)
+        assert cards == []
+
+    def test_an_agreed_field_takes_the_quote_the_second_submitter_gave(self, tmp_project):
+        from ailr.ui.consensus_view import _compare
+
+        self._schema(tmp_project, [{"name": "design", "type": "string"}])
+        sid = add_source(tmp_project, with_md=True)
+        for rid, quote in (("amber", ""), ("lin", "a cohort study")):
+            tmp_project.db.insert_extraction(ExtractionResult(
+                extractor_type="human", extractor_id=rid, field_name="design",
+                value="cohort", source_quote=quote, source_id=sid,
+            ))
+            tmp_project.db.mark_extraction_submitted(sid, rid)
+        [(_f, value, quote)] = _compare(tmp_project, sid)[0]
+        assert (value, quote) == ("cohort", "a cohort study")
+
     def test_submit_markers_are_not_treated_as_a_variable(self, tmp_project):
         from ailr.ui.consensus_view import _compare
 

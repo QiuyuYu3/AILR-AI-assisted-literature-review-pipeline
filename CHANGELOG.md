@@ -33,6 +33,7 @@
 - HTML tags and entities in imported titles and abstracts (e.g. `& nbsp;`, `</p>` from Web of Science) are removed.
 - A saved consensus can be reopened from the paper's card to change or undo it, and saving confirms it.
 - A value typed on the consensus page is stored as a number or a list when the variable is one, not as text.
+- The consensus page no longer asks about answers that read the same (a quote inside a group, a table cell cleared), and keeps a quote either reviewer gave.
 - The missing-DOI note after a RIS download counts only the records in the file.
 - The extraction form showed an empty table when the AI's rows were stored as text; it now reads them, or says it cannot and shows what the AI returned.
 - Variables added without Required are optional again: the form no longer stars them and cross-check no longer flags them when empty. The AI is still asked for every field.
