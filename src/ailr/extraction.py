@@ -35,7 +35,7 @@ class FieldSpec(BaseModel):
     type: Literal["string", "integer", "number", "boolean", "list", "object"]
     description: str | None = None
     enum: list[str] | None = None
-    required: bool = True
+    required: bool = False  # a reviewer must give a value; the AI is asked for every field either way
     multi: bool = False
     core: bool = False
     verify: bool = True  # whether a human must verify this field at extraction (False = accept AI value)
@@ -254,19 +254,12 @@ def build_extraction_tool_schema(
     tool_name: str = "record_extraction",
     tool_description: str = "Record the structured extraction for the paper provided in the user message.",
 ) -> ToolSchema:
-    properties: dict[str, dict[str, Any]] = {}
-    required: list[str] = []
-    for f in fields:
-        properties[f.name] = _field_to_json_schema(f, with_quotes=with_quotes, top_level=True)
-        if f.required:
-            required.append(f.name)
-
-    input_schema: dict[str, Any] = {
-        "type": "object",
-        "properties": properties,
-    }
-    if required:
-        input_schema["required"] = required
+    # Every key is required whatever the field's own flag says, so the model answers each one,
+    # with null when the paper is silent, rather than leaving a field out unnoticed.
+    properties = {f.name: _field_to_json_schema(f, with_quotes=with_quotes, top_level=True) for f in fields}
+    input_schema: dict[str, Any] = {"type": "object", "properties": properties}
+    if properties:
+        input_schema["required"] = list(properties)
 
     return ToolSchema(name=tool_name, description=tool_description, input_schema=input_schema)
 
@@ -289,30 +282,20 @@ _QUOTE_DESCRIPTION = (
 
 def _field_to_json_schema(field: FieldSpec, *, with_quotes: bool, top_level: bool = False) -> dict[str, Any]:
     if field.type == "object":
-        sub_props: dict[str, Any] = {}
-        sub_required: list[str] = []
-        for sub in field.fields or []:
-            sub_props[sub.name] = _field_to_json_schema(sub, with_quotes=with_quotes)
-            if sub.required:
-                sub_required.append(sub.name)
+        sub_props = {sub.name: _field_to_json_schema(sub, with_quotes=with_quotes) for sub in field.fields or []}
         out: dict[str, Any] = {"type": "object", "properties": sub_props}
-        if sub_required:
-            out["required"] = sub_required
+        if sub_props:
+            out["required"] = list(sub_props)
         if field.description:
             out["description"] = field.description
         return out
 
     if field.type == "list":
         if field.item_type == "object":
-            item_props: dict[str, Any] = {}
-            item_required: list[str] = []
-            for sub in field.item_fields or []:
-                item_props[sub.name] = _field_to_json_schema(sub, with_quotes=with_quotes)
-                if sub.required:
-                    item_required.append(sub.name)
+            item_props = {sub.name: _field_to_json_schema(sub, with_quotes=with_quotes) for sub in field.item_fields or []}
             item_schema: dict[str, Any] = {"type": "object", "properties": item_props}
-            if item_required:
-                item_schema["required"] = item_required
+            if item_props:
+                item_schema["required"] = list(item_props)
             arr: dict[str, Any] = {"type": "array", "items": item_schema}
             if field.description:
                 arr["description"] = field.description

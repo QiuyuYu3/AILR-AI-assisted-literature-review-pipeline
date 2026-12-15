@@ -39,7 +39,7 @@ Every choice in the Variables editor compiles into a constraint the model has to
 | List (of text/number) | array | zero or more simple values |
 | Group (repeating) | array of objects | one object per occurrence, each with your sub-fields |
 | Nested object | object | a fixed set of named sub-fields |
-| Required | `required` | the field must be present in the answer |
+| Required | `required` | a reviewer must give it a value; cross-check flags it when it is empty. The AI is asked for every field either way, and answers null when the paper is silent |
 
 Two practical takeaways: use an **enum** wherever the answer should be one of a known set (it stops the model inventing wordings you have to clean up later), and use a **repeating group** instead of one big text field whenever a paper can have many of something, so you get tidy rows rather than prose to parse.
 

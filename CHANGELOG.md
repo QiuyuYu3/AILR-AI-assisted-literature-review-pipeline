@@ -25,6 +25,7 @@
 - Truncated or malformed AI responses now fail instead of being saved; token counts are complete.
 - Imported AI extractions take the per-criterion `_flag_check` the Run externally prompt asks for; it was dropped, so those papers kept waiting for the AI's verdict.
 - The extraction form showed an empty table when the AI's rows were stored as text; it now reads them, or says it cannot and shows what the AI returned.
+- Variables added without Required are optional again: the form no longer stars them and cross-check no longer flags them when empty. The AI is still asked for every field.
 - Compatibility with current Gemini, Claude and OpenAI reasoning models.
 - Shared projects: paths work across Windows, macOS and Linux; an unreachable Postgres no longer freezes the UI; a stale tab can no longer write into another project.
 - `ailr screen`, `extract`, `preprocess` and `ingest` exit 1 when papers fail.

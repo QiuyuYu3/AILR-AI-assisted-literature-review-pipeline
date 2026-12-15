@@ -84,6 +84,25 @@ def test_every_top_level_field_is_required_by_default():
     assert build_extraction_tool_schema(fields).input_schema["required"] == ["total_n", "design"]
 
 
+def test_a_field_a_reviewer_may_leave_empty_is_still_asked_of_the_ai():
+    """`required` is about the reviewer; the AI owes every key, nested ones included, null allowed."""
+    fields = [
+        FieldSpec(name="notes", type="string", required=False),
+        FieldSpec(name="sample", type="object", fields=[FieldSpec(name="n", type="integer", required=False)]),
+        FieldSpec(name="tasks", type="list", item_type="object",
+                  item_fields=[FieldSpec(name="task", type="string", required=False)]),
+    ]
+    schema = build_extraction_tool_schema(fields).input_schema
+    assert schema["required"] == ["notes", "sample", "tasks"]
+    assert schema["properties"]["sample"]["required"] == ["n"]
+    assert schema["properties"]["tasks"]["items"]["required"] == ["task"]
+
+
+def test_a_field_is_optional_unless_marked_required():
+    # The variable editor writes `required` only when its switch is on.
+    assert FieldSpec(name="notes", type="string").required is False
+
+
 def test_an_object_field_keeps_each_sub_field_and_each_may_be_null():
     field = FieldSpec(name="sample", type="object", fields=[
         FieldSpec(name="n", type="integer"), FieldSpec(name="country", type="string"),

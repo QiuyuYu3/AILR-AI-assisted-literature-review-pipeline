@@ -73,6 +73,12 @@ def test_optional_field_with_no_value_is_not_flagged():
     assert check_extraction([_row("notes", "")], fields, PAPER) == []
 
 
+def test_a_field_not_marked_required_is_not_flagged_when_empty():
+    fields = [FieldSpec(name="notes", type="string")]
+    assert check_extraction([_row("notes", "")], fields, PAPER) == []
+    assert check_extraction([], fields, PAPER) == []
+
+
 def test_value_outside_the_enum_is_flagged():
     fields = [FieldSpec(name="design", type="string", enum=["within", "between"])]
     rows = [_row("design", "mixed", "We used a within-subjects design")]

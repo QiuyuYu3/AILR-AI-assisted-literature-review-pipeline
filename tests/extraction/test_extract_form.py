@@ -120,6 +120,11 @@ def test_number_like(value, expected):
     assert _number_like(value) is expected
 
 
+def test_only_a_field_marked_required_carries_the_star():
+    assert "notes *" not in component_text(_leaf_widget(FieldSpec(name="notes", type="string"), "notes"))
+    assert "notes *" in component_text(_leaf_widget(FieldSpec(name="notes", type="string", required=True), "notes"))
+
+
 # ----- AI value unwrapping -------------------------------------------------------------------
 
 
