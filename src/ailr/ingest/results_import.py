@@ -1,16 +1,21 @@
 """Import externally-run AI extraction results back into the project (the backend-hacking escape hatch).
 
 Expected JSON: a list of records, each identifying a source (by "source_id" or "doi") and carrying an
-"extraction" object {field_name: value | {"value": ..., "quote": ...}} and an optional "flag_check"
-with a "decision" (include/exclude/uncertain) recorded as the AI's full-text screening verdict.
+"extraction" object {field_name: value | {"value": ..., "quote": ...}} and the AI's full-text verdict,
+either as per-criterion "_flag_check" verdicts or as a "flag_check" object with a "decision"
+(include/exclude/uncertain).
 """
 
 from dataclasses import dataclass, field
 
 from ailr.core.project import Project
 from ailr.core.source import Source
+from ailr.criteria import resolve_criteria
+from ailr.exceptions import LLMError
+from ailr.flag_check import normalize_flag_check
 from ailr.ingest.dedup import normalize_doi
-from ailr.reviewers import ExtractionResult, ScreeningDecision
+from ailr.reviewers import ExtractionResult, ScreeningDecision, _complete_verdicts
+from ailr.tasks.extract import _avg_flag_confidence, _derive_ft_decision
 
 
 @dataclass
@@ -116,6 +121,7 @@ def import_ai_results(project: Project, records: list[dict], *, extractor_id: st
                       llm_params: dict | None = None) -> ImportResultsSummary:
     db = project.db
     summary = ImportResultsSummary(total_records=len(records))
+    _, criterion_ids = resolve_criteria(project.root, project.config.screening)
 
     for i, rec, src in _pick_records(project, records, summary):
         extraction = rec.get("extraction") or {}
@@ -125,6 +131,15 @@ def import_ai_results(project: Project, records: list[dict], *, extractor_id: st
 
         fc = rec.get("flag_check") or {}
         decision = fc.get("decision") if isinstance(fc, dict) else None
+        verdicts = None
+        if rec.get("_flag_check") is not None:
+            # Held to the in-app rule: a verdict missing for any criterion gives no decision.
+            try:
+                verdicts = _complete_verdicts(normalize_flag_check(rec["_flag_check"]), criterion_ids)
+            except LLMError as e:
+                summary.errors.append(f"record {i} (#{src.id}): _flag_check not used: {e}")
+        if decision is None and verdicts:
+            decision = _derive_ft_decision(verdicts)
         # One transaction per record: a failure part-way through leaves the previous import whole.
         with db._conn.transaction():
             # The AI extraction this replaces, in-app or imported, is retired to history, not deleted.
@@ -134,9 +149,9 @@ def import_ai_results(project: Project, records: list[dict], *, extractor_id: st
                 db.archive_ai_extractions_upto(src.id, previous)
             for field_name, payload in extraction.items():
                 if isinstance(payload, dict) and "value" in payload:
-                    value, quote = payload.get("value"), payload.get("quote")
+                    value, quote, confidence = payload.get("value"), payload.get("quote"), payload.get("confidence")
                 else:
-                    value, quote = payload, None
+                    value, quote, confidence = payload, None, None
                 db.insert_extraction(
                     ExtractionResult(
                         extractor_type="ai",
@@ -144,12 +159,15 @@ def import_ai_results(project: Project, records: list[dict], *, extractor_id: st
                         field_name=field_name,
                         value=value,
                         source_quote=quote,
+                        confidence=confidence if isinstance(confidence, (int, float)) else None,
                         source_id=src.id,
                         llm_params=llm_params,
                     )
                 )
                 summary.fields_written += 1
 
+            if verdicts:
+                db.insert_flag_check(src.id, "ai", extractor_id, verdicts)
             if decision in ("include", "exclude", "uncertain"):
                 db.delete_screening_decision(src.id, extractor_id, stage="full_text", reviewer_type="ai")  # replace prior import
                 db.insert_screening_decision(
@@ -160,6 +178,7 @@ def import_ai_results(project: Project, records: list[dict], *, extractor_id: st
                         reviewer_id=extractor_id,
                         source_id=src.id,
                         stage="full_text",
+                        confidence=_avg_flag_confidence(verdicts) if verdicts else None,
                         llm_params=llm_params,
                     )
                 )

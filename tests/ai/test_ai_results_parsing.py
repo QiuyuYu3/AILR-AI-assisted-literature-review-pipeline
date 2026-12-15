@@ -13,6 +13,7 @@ import pytest
 
 from ailr.core._db_screening import _flag_check_from_raw
 from ailr.core.source import Source
+from ailr.criteria import save_criteria
 from ailr.exceptions import LLMError
 from ailr.extraction import FieldSpec
 from ailr.ingest.results_import import import_ai_results, import_ai_screening_results
@@ -372,6 +373,47 @@ class TestImportAiExtraction:
             import_ai_results(tmp_project, [{"source_id": sid, "extraction": {"design": "new", "sample": "new"}}])
         assert sorted(r["value"] for r in db.list_extractions(sid, extractor_type="ai")) == ["old", "old"]
 
+    def test_per_criterion_verdicts_from_the_external_prompt_give_the_verdict(self, tmp_project):
+        """The Run externally prompt asks for a _flag_check list, not a flag_check.decision."""
+        db = tmp_project.db
+        sid = add_source(tmp_project)
+        save_criteria(tmp_project.root / "criteria.yaml", [{"id": "C1", "name": "a"}, {"id": "C2", "name": "b"}])
+        summary = import_ai_results(tmp_project, [{
+            "source_id": sid,
+            "extraction": {"design": {"value": "observational", "quote": "q", "confidence": 7}},
+            "_flag_check": [
+                {"criterion_id": "C1", "verdict": "PASS", "reason": "r", "confidence": 9, "quote": None},
+                {"criterion_id": "C2", "verdict": "fail", "reason": "r", "confidence": 5, "quote": None},
+            ],
+        }])
+        assert (summary.flags_written, summary.no_decision, summary.errors) == (1, [], [])
+        decision = db.get_latest_ai_decision(sid, stage="full_text")
+        assert (decision["decision"], decision["confidence"]) == ("exclude", 7.0)
+        assert [v["verdict"] for v in db.get_flag_check(sid, "ai")] == ["PASS", "FAIL"]
+        [row] = db.list_extractions(sid, extractor_type="ai")
+        assert row["confidence"] == 7
+
+    def test_named_slot_verdicts_alone_leave_the_fields_in_place(self, tmp_project):
+        db = tmp_project.db
+        sid = add_source(tmp_project)
+        db.insert_extraction(ExtractionResult(extractor_type="ai", extractor_id="anthropic:model-a",
+                                              field_name="sample_size", value=40, source_id=sid))
+        import_ai_results(tmp_project, [{"source_id": sid, "_flag_check": {"C1": {"verdict": "PASS"}}}])
+        assert db.get_latest_ai_decision(sid, stage="full_text")["decision"] == "include"
+        assert [r["field_name"] for r in db.list_extractions(sid, extractor_type="ai")] == ["sample_size"]
+
+    def test_verdicts_missing_a_criterion_give_no_verdict_and_say_so(self, tmp_project):
+        db = tmp_project.db
+        sid = add_source(tmp_project)
+        save_criteria(tmp_project.root / "criteria.yaml", [{"id": "C1", "name": "a"}, {"id": "C2", "name": "b"}])
+        summary = import_ai_results(tmp_project, [{
+            "source_id": sid, "extraction": {"design": "x"},
+            "_flag_check": [{"criterion_id": "C1", "verdict": "PASS"}],
+        }])
+        assert (summary.fields_written, summary.flags_written, summary.no_decision) == (1, 0, [sid])
+        assert "C2" in summary.errors[0]
+        assert db.get_latest_ai_decision(sid, stage="full_text") is None
+
     def test_invalid_flag_decision_is_ignored(self, tmp_project):
         db = tmp_project.db
         sid = add_source(tmp_project)
@@ -523,6 +565,17 @@ class TestImportMessages:
         assert alert.color == "warning"
         assert f"source_id and DOI name different papers: #{a}" in text
         assert f"named more than once, the last record was imported: #{b}" in text
+
+    def test_extraction_import_shows_why_a_verdict_was_not_used(self, tmp_project, tmp_path):
+        sid = add_source(tmp_project)
+        save_criteria(tmp_project.root / "criteria.yaml", [{"id": "C1", "name": "a"}, {"id": "C2", "name": "b"}])
+        path = self._file(tmp_path, [
+            {"source_id": sid, "extraction": {"design": "x"}, "_flag_check": [{"criterion_id": "C1", "verdict": "PASS"}]},
+        ])
+
+        alert, _ = callbacks_of(extract_view)["_import_ai_results"](1, path, "model-a")
+
+        assert "_flag_check not used" in component_text(alert) and "C2" in component_text(alert)
 
 
 class TestExtractionValueRoundTrip:

@@ -23,6 +23,7 @@
 - Flagged duplicates are left out of all counts, agreement figures and AI runs.
 - Adjudication and undo could leave a paper both included and excluded.
 - Truncated or malformed AI responses now fail instead of being saved; token counts are complete.
+- Imported AI extractions take the per-criterion `_flag_check` the Run externally prompt asks for; it was dropped, so those papers kept waiting for the AI's verdict.
 - Compatibility with current Gemini, Claude and OpenAI reasoning models.
 - Shared projects: paths work across Windows, macOS and Linux; an unreachable Postgres no longer freezes the UI; a stale tab can no longer write into another project.
 - `ailr screen`, `extract`, `preprocess` and `ingest` exit 1 when papers fail.

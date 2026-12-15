@@ -102,7 +102,7 @@ def ai_extraction_panel() -> list[Any]:
                     [
                         html.Li([html.Code("source_id"), " or ", html.Code("doi"), " — which paper (else the filename is used)."], className="small"),
                         html.Li([html.Code("extraction"), " — required object; ", html.Strong("each key = a field name"), " (match your Template), value is the value or ", html.Code('{"value":…, "quote":…}'), "."], className="small"),
-                        html.Li([html.Code("flag_check.decision"), " — the AI's full-text decision (", html.Code("include / exclude / uncertain"), "). Under assisted full-text screening a paper without one waits for it."], className="small"),
+                        html.Li([html.Code("_flag_check"), " (per-criterion verdicts, as the prompt below asks for) or ", html.Code("flag_check.decision"), " (", html.Code("include / exclude / uncertain"), "): the AI's full-text verdict. Under assisted full-text screening a paper without one waits for it."], className="small"),
                     ],
                     className="mb-1",
                 ),

@@ -74,6 +74,8 @@ def import_record_notes(summary) -> str:
     if summary.duplicates:
         refs = ", ".join(f"#{i}" for i in summary.duplicates[:10])
         text += f" {len(summary.duplicates)} paper(s) named more than once, the last record was imported: {refs}."
+    if summary.errors:
+        text += f" {len(summary.errors)} problem(s): " + " | ".join(summary.errors[:3])
     return text
 
 
