@@ -117,7 +117,7 @@ def action_banner(last: Any, undo_id: str, verb: str) -> Any:
             [
                 html.Span(f"#{last.get('sid')} was already {verb} by ", className="me-1"),
                 html.Strong(str(last.get("by", "another reviewer"))),
-                html.Span(" — your vote was skipped (assisted mode: one human per paper).", className="ms-1"),
+                html.Span(", so your vote was skipped (assisted mode: one human per paper)."),
             ],
             color="warning",
             className="py-2 mb-2",

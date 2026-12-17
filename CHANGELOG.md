@@ -15,6 +15,7 @@
 - Extraction exports download as one ZIP.
 - Imported AI results must name their model and no longer delete the earlier AI extraction.
 - Quick tests count toward token usage.
+- Interface, CLI and export text no longer uses dashes.
 - Gemini now uses google-genai: reinstall with `pip install ailr[gemini]`. Requires Dash 3.1 and newer provider SDKs.
 
 ### Removed

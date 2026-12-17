@@ -10,8 +10,8 @@ from ailr.ui import calibration_view
 from ailr.ui._project import get_project, reload_project
 
 _OPTIONS = [
-    {"label": "assisted — AI + 1 human, both blinded (PRISMA-trAIce)", "value": "assisted"},
-    {"label": "independent — 2 humans, both blinded (Cochrane)", "value": "independent"},
+    {"label": "assisted: AI + 1 human, both blinded (PRISMA-trAIce)", "value": "assisted"},
+    {"label": "independent: 2 humans, both blinded (Cochrane)", "value": "independent"},
 ]
 
 
@@ -112,7 +112,7 @@ def layout(section: str = "abstract") -> Any:
         prompt_tab = [
             html.P(
                 "Edit the extraction prompt and additional instructions for this stage. The criteria and the "
-                "extraction variables are shared definitions — edit them on the Protocol page.",
+                "extraction variables are shared definitions, edited on the Protocol page.",
                 className="text-muted small",
             ),
             _prompt_accordion(

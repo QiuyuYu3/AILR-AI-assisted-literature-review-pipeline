@@ -271,7 +271,7 @@ def _run_preprocess(key: JobKey, project: Any, force: bool, only_ids) -> None:
         if summary.low_quality:
             ids = ", ".join(f"#{q['source_id']}" for q in summary.low_quality)
             text += (
-                f" Low-text (likely scanned/failed): {len(summary.low_quality)} — {ids}. "
+                f" Low-text (likely scanned/failed): {len(summary.low_quality)} ({ids}). "
                 "Consider re-converting these with the marker backend."
             )
         with _lock:
@@ -296,7 +296,7 @@ def _run_screening(key: JobKey, project: Any, mock: bool, flag_check: Any = None
             on_progress=_progress_cb(key), batch=mock, flag_check=flag_check, force=force
         )
         text = (
-            f"Screened {summary.screened}/{summary.total} — "
+            f"Screened {summary.screened}/{summary.total}: "
             f"include {summary.include}, exclude {summary.exclude}, uncertain {summary.uncertain}."
         )
         if replaced:
@@ -317,8 +317,8 @@ def _run_quick_test(key: JobKey, project: Any, mock: bool, n: int, stage: str, s
             summary = ExtractionQuickTestTask(project, LLMReviewer(client)).run(n=n, source_ids=source_ids, on_progress=_progress_cb(key))
             c = summary.decision_counts
             text = (
-                f"Tested {summary.sample_size} (of {summary.candidates_available} with markdown) — "
-                f"full-text: include {c['include']}, exclude {c['exclude']}, uncertain {c['uncertain']}, "
+                f"Tested {summary.sample_size} (of {summary.candidates_available} with markdown). "
+                f"Full-text decisions: include {c['include']}, exclude {c['exclude']}, uncertain {c['uncertain']}, "
                 f"failed {summary.failed}."
             )
         else:
@@ -327,7 +327,7 @@ def _run_quick_test(key: JobKey, project: Any, mock: bool, n: int, stage: str, s
             client = _make_client(project, "screen", mock, synth=True)
             summary = QuickTestTask(project, LLMReviewer(client)).run(n=n, source_ids=source_ids, on_progress=_progress_cb(key))
             text = (
-                f"Tested {summary.sample_size} (of {summary.candidates_available} available) — "
+                f"Tested {summary.sample_size} (of {summary.candidates_available} available): "
                 f"include {summary.ai_counts['include']}, exclude {summary.ai_counts['exclude']}, "
                 f"uncertain {summary.ai_counts['uncertain']}, failed {summary.failed}."
             )

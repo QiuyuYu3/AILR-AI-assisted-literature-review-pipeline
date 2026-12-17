@@ -186,7 +186,7 @@ def screen(
 
         typer.echo(f"Screening with {client.provider_name} / {client.model_name}")
         if mock:
-            typer.echo("(MOCK MODE — no API calls)")
+            typer.echo("(MOCK MODE: no API calls)")
         else:
             # As in the UI: mock decisions would otherwise count as screened and be skipped.
             replaced = proj.db.clear_mock_ai_decisions(proj.project_id, stage="abstract")
@@ -255,7 +255,7 @@ def extract(
 
         typer.echo(f"Extracting with {client.provider_name} / {client.model_name}")
         if mock:
-            typer.echo("(MOCK MODE — no API calls)")
+            typer.echo("(MOCK MODE: no API calls)")
         else:
             replaced = proj.db.clear_mock_ai_extractions(proj.project_id)
             if replaced:
@@ -337,7 +337,7 @@ def preprocess(
             if as_json:
                 return
             if source is None:
-                typer.echo(f"  [{idx}/{total}] (unmatched PDF — skipped)")
+                typer.echo(f"  [{idx}/{total}] (unmatched PDF, skipped)")
             elif exc is not None:
                 typer.echo(f"  [{idx}/{total}] FAILED source {source.id}: {exc}", err=True)
             else:

@@ -75,7 +75,7 @@ def _resolved_extraction_prompt(project: Any) -> str:
     try:
         schema_md = schema_to_markdown(compose_schema(project.root / project.config.extraction.schema_path))
     except Exception:
-        schema_md = "(schema not set — see the Template tab)"
+        schema_md = "(schema not set: define the variables on Protocol → Variables)"
     return compose_extraction_prompt(template, criteria=read_criteria(""), schema_md=schema_md, additional=additional)
 
 
@@ -143,7 +143,7 @@ def layout() -> Any:
                 html.H6("How to use a shared database (Postgres / Neon)", className="mt-3"),
                 html.P(
                     "Create a free Neon database, copy its connection URL, and add it to this project's "
-                    "lit_review.yaml as-is (postgresql:// or postgres:// — the driver is set automatically):",
+                    "lit_review.yaml as-is (postgresql:// or postgres://, the driver is set automatically):",
                     className="small text-muted mb-1",
                 ),
                 html.Pre(
@@ -154,7 +154,7 @@ def layout() -> Any:
                 html.Small(
                     "Everyone who opens this project folder (e.g. shared via Box) connects to the same "
                     "database automatically. Each project's yaml can point to its own database. "
-                    "Keep lit_review.yaml out of public git — it contains the DB password.",
+                    "Keep lit_review.yaml out of public git, because it contains the DB password.",
                     className="text-muted",
                 ),
             ],
@@ -187,7 +187,7 @@ def layout() -> Any:
                     className="mb-1",
                 ),
                 html.Small(
-                    "The key lives only in that shell session — nothing is saved to the project. "
+                    "The key lives only in that shell session, and nothing is saved to the project. "
                     "Add the export line to your ~/.bashrc to avoid re-typing it each time.",
                     className="text-muted",
                 ),
@@ -202,7 +202,7 @@ def layout() -> Any:
         ),
         dbc.Row(
             [
-                dbc.Col([dbc.Label("Abstract screening — provider", className="small"),
+                dbc.Col([dbc.Label("Abstract screening: provider", className="small"),
                          dbc.Select(id="settings-screen-provider", options=_PROVIDERS, value=sc_eff.provider)], width=3),
                 dbc.Col([dbc.Label("Model", className="small"),
                          dbc.Input(id="settings-screen-model", value=sc_eff.model or "", placeholder="not set")], width=7),
@@ -211,7 +211,7 @@ def layout() -> Any:
         ),
         dbc.Row(
             [
-                dbc.Col([dbc.Label("Full-text extraction — provider", className="small"),
+                dbc.Col([dbc.Label("Full-text extraction: provider", className="small"),
                          dbc.Select(id="settings-extract-provider", options=_PROVIDERS, value=ex_eff.provider)], width=3),
                 dbc.Col([dbc.Label("Model", className="small"),
                          dbc.Input(id="settings-extract-model", value=ex_eff.model or "", placeholder="not set")], width=7),
@@ -229,7 +229,7 @@ def layout() -> Any:
             "criterion IDs, decision against its own per-criterion verdicts); at full text it is an "
             "extraction against the paper (quotes, enum values, empty required fields). It makes no API "
             "calls, produces advisory findings only, and never feeds conflict resolution or agreement "
-            "statistics. Run it from the AI screening or AI extraction page. The settings below apply to "
+            "statistics. Run it from the AI screening or AI extraction tab of each stage's Workflow page. The settings below apply to "
             "both stages.",
             className="text-muted d-block mt-3 mb-2",
         ),
@@ -272,7 +272,7 @@ def layout() -> Any:
     prompts_block = [
         html.P(
             [
-                "What the AI is actually given (view-only) — the exact text sent, with criteria, schema, and "
+                "What the AI is actually given (view-only): the exact text sent, with criteria, schema, and "
                 "additional instructions already filled in. Criteria and variables are edited on the Protocol "
                 "page; each stage's prompt on its Workflow page. ",
                 help_icon(
@@ -301,7 +301,7 @@ def layout() -> Any:
     danger_block = [
         html.P(
             "Delete all data of this project (references, decisions, extractions, tags, duplicates…) "
-            "while keeping the project and its config/prompt files — useful to redo an import from scratch. "
+            "while keeping the project and its config/prompt files. Useful to redo an import from scratch. "
             "On a shared database this affects everyone. This cannot be undone.",
             className="text-muted small mb-1",
         ),
@@ -314,7 +314,7 @@ def layout() -> Any:
         ),
         html.Div(id="settings-clear-feedback", className="small mt-2"),
         html.P(
-            "Delete this entire project — its data and the project row — and return to the Project "
+            "Delete this entire project (its data and the project row) and return to the Project "
             "manager. Files on disk (lit_review.yaml, prompts, PDFs) are kept, so you can re-open the "
             "folder later as a fresh empty project. On a shared database this affects everyone.",
             className="text-muted small mb-1 mt-3",
@@ -357,7 +357,7 @@ def register_callbacks(app: Any) -> None:
             return no_update
         save_project_type(project.root, value)
         reload_project()
-        return f"Saved — this review is now reported as a {value.replace('_', ' ')} review."
+        return f"Saved. This review is now reported as a {value.replace('_', ' ')} review."
 
     @app.callback(
         Output("settings-screen-prompt-view", "children"),

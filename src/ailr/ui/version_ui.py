@@ -115,7 +115,7 @@ def register(app, prefix: str, kind: str, to_text: Callable[[str], str],
             value = restore_transform(v["content"])
         except Exception:
             return no_update, dbc.Alert("Could not read that version.", color="danger", className="mb-0 py-1")
-        return value, dbc.Alert(f"Loaded {version} — review, then Save to keep it.", color="info", className="mb-0 py-1")
+        return value, dbc.Alert(f"Loaded {version}. Review it, then Save to keep it.", color="info", className="mb-0 py-1")
 
 
 def register_save(app, prefix: str, kind: str, feedback_id: str) -> None:

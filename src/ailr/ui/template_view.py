@@ -134,7 +134,7 @@ def _render_validation_report(report: Any) -> list:
     if report.has_errors:
         head = dbc.Alert(f"{n_err} error(s) to fix before loading · {report.ok_count} field(s) OK", color="danger", className="mb-1 py-1")
     elif n_warn:
-        head = dbc.Alert(f"{report.ok_count} field(s) OK · {n_warn} warning(s) — you can load and review", color="warning", className="mb-1 py-1")
+        head = dbc.Alert(f"{report.ok_count} field(s) OK · {n_warn} warning(s). You can load and review them.", color="warning", className="mb-1 py-1")
     else:
         head = dbc.Alert(f"{report.ok_count} field(s) OK", color="success", className="mb-1 py-1")
     rows = [
@@ -419,15 +419,15 @@ def crosscheck_prompt_panel() -> list[Any]:
         dbc.Alert(
             [
                 html.Strong("This is the prompt for cross-check, not for extraction. "),
-                "It is given a record that already exists — each value with the quote offered as its "
-                "support — and asked whether the paper backs it up. ailr ships a default, so you only "
+                "It is given a record that already exists (each value with the quote offered as its "
+                "support) and asked whether the paper backs it up. ailr ships a default, so you only "
                 "need to touch this if your fields need domain-specific guidance.",
             ],
             color="light", className="small py-2 mt-2",
         ),
         with_help(
             html.H6("Additional instructions (optional)", className="mb-0 me-1"),
-            "Appended to the cross-check prompt — e.g. domain conventions the checker should know, like what N refers to in your field.",
+            "Appended to the cross-check prompt, e.g. domain conventions the checker should know, like what N refers to in your field.",
             "cc-additional-help",
         ),
         dbc.Textarea(
@@ -487,7 +487,7 @@ def variables_layout() -> Any:
                 dbc.Col(
                     [
                         html.H6("Standard modules"),
-                        html.P("Pick any. Nothing is forced — fully customizable.", className="text-muted small"),
+                        html.P("Pick any. Nothing is forced, and every module can be edited.", className="text-muted small"),
                         dbc.Checklist(
                             id="tmpl-suggested",
                             options=[{"label": n, "value": n} for n in suggested],
@@ -520,7 +520,7 @@ def variables_layout() -> Any:
                                 dbc.Textarea(
                                     id="tmpl-f-subfields",
                                     placeholder=(
-                                        "For Group / Nested object — one sub-field per line:\n"
+                                        "For Group / Nested object, one sub-field per line:\n"
                                         "feature_name: text\n"
                                         "category: text | options: Vocal, Visual, Verbal\n"
                                         "performance: text"
@@ -701,15 +701,15 @@ def prompt_layout() -> Any:
             [
                 html.Strong("You only edit the additional instructions here "),
                 "(and, under Advanced, the prompt template). The criteria and variables are shared definitions, "
-                "edited on the Protocol page. The rest of the prompt — the role, the extraction rules, your "
-                "variables, and the inclusion re-check — is a fixed template ailr fills in for you. ",
+                "edited on the Protocol page. The rest of the prompt (the role, the extraction rules, your "
+                "variables, and the inclusion re-check) is a fixed template ailr fills in for you. ",
                 "The full prompt that will actually be sent is shown in the preview below.",
             ],
             color="light", className="small py-2",
         ),
         with_help(
             html.H6("Additional instructions (optional)", className="mb-0 me-1"),
-            "Free-form guidance appended to the prompt — e.g. how to handle tricky fields, domain conventions, or what to prioritise. Leave blank if not needed.",
+            "Free-form guidance appended to the prompt, e.g. how to handle tricky fields, domain conventions, or what to prioritise. Leave blank if not needed.",
             "tmpl-additional-help",
         ),
         dbc.Textarea(
@@ -878,7 +878,7 @@ def register_callbacks(app: Any) -> None:
         bits = [f"{version} · {v['created_at']}"]
         if v.get("notes"):
             bits.append(v["notes"])
-        header = " — ".join(bits)
+        header = " · ".join(bits)
         composed = v.get("composed")
         if not composed:
             return header
@@ -950,7 +950,7 @@ def register_callbacks(app: Any) -> None:
         store["include_core"] = False
         store["fields"] = parsed
         msg = dbc.Alert(
-            f"Loaded {len(parsed)} field(s) into the editor below — review, then Save template.",
+            f"Loaded {len(parsed)} field(s) into the editor below. Review them, then Save template.",
             color="success", className="mb-0 py-1",
         )
         return store, msg, True

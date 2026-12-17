@@ -155,7 +155,7 @@ def _editor_column(rows: list[dict]) -> list:
         dbc.Alert(
             [
                 html.Strong("What this is. "),
-                "Your screening criteria — the rules that decide whether a paper is in or out. For each "
+                "Your screening criteria: the rules that decide whether a paper is in or out. For each "
                 "criterion give a short name and the conditions under which a paper ", html.Strong("passes"),
                 ", ", html.Strong("fails"), ", or is ", html.Strong("uncertain"), ". The same criteria screen "
                 "abstracts and, during extraction, re-check each paper against the full text.",
@@ -434,7 +434,7 @@ def register_callbacks(app: Any) -> None:
             n_ext = 0
         if n_ext:
             msgs.append(dbc.Alert(
-                f"{n_ext} paper(s) were already AI-extracted under the previous criteria — re-run extraction "
+                f"{n_ext} paper(s) were already AI-extracted under the previous criteria. Re-run extraction "
                 "(and re-calibrate) so their flag-checks reflect the updated criteria.",
                 color="warning", className="mb-0 py-1 mt-1",
             ))

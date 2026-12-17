@@ -30,8 +30,8 @@ _TYPE_OPTIONS = [
 ]
 
 _STORAGE_OPTIONS = [
-    {"label": "Local file (SQLite) — default, no setup", "value": "sqlite"},
-    {"label": "Shared database (PostgreSQL) — for multi-person", "value": "postgres"},
+    {"label": "Local file (SQLite): default, no setup", "value": "sqlite"},
+    {"label": "Shared database (PostgreSQL): for a team", "value": "postgres"},
 ]
 
 
@@ -44,7 +44,7 @@ def _recent_block():
             html.Div(
                 [
                     dbc.Button(
-                        Path(p).name + "  —  " + p,
+                        Path(p).name + "  ·  " + p,
                         id={"type": "pm-recent", "path": p},
                         color="link",
                         size="sm",
@@ -70,7 +70,7 @@ def layout():
     return dbc.Container(
         [
             dcc.Location(id="pm-url", refresh=True),
-            html.H3("ailr — Project manager", className="mt-4 mb-1"),
+            html.H3("ailr · Project manager", className="mt-4 mb-1"),
             html.P(
                 "Create a new review project or open an existing one.",
                 className="text-muted",
@@ -112,7 +112,7 @@ def layout():
                                                 className="mb-1",
                                             ),
                                             html.Div(
-                                                "Tip: a free Neon/Supabase database gives you this URL — paste it as-is (postgresql:// or postgres://).",
+                                                "Tip: a free Neon/Supabase database gives you this URL. Paste it as-is (postgresql:// or postgres://).",
                                                 className="text-muted small mb-2",
                                             ),
                                         ],

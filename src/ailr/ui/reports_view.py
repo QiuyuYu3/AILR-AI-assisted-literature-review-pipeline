@@ -25,8 +25,8 @@ _IRR_STAGE_OPTIONS = [
     {"label": "Full-text review", "value": "full_text"},
 ]
 _IRR_CATS_OPTIONS = [
-    {"label": "Binary — uncertain counts as include", "value": "binary"},
-    {"label": "Three-way — include / exclude / uncertain", "value": "three"},
+    {"label": "Binary (uncertain counts as include)", "value": "binary"},
+    {"label": "Three-way (include / exclude / uncertain)", "value": "three"},
 ]
 
 
@@ -44,7 +44,7 @@ def _confusion_block(pairs: list, categories: list[str], rater_a: str, rater_b: 
 
 def _api_block(rows: list) -> Any:
     if not rows:
-        return html.Small("(no API calls logged — Mock runs make no real calls)", className="text-muted")
+        return html.Small("(no API calls logged, and Mock runs make no real calls)", className="text-muted")
     head = html.Thead(html.Tr([html.Th(h) for h in ["Provider / Model", "Calls", "Input tok", "Output tok", "Avg latency (ms)"]]))
     body = html.Tbody([
         html.Tr([
@@ -326,7 +326,7 @@ def layout() -> Any:
         ),
         html.Hr(className="my-4"),
         html.H4("Methods skeleton"),
-        html.P("Draft methods paragraph — edit to fit your journal.", className="text-muted small"),
+        html.P("Draft methods paragraph. Edit it to fit your journal.", className="text-muted small"),
         html.Div(
             dcc.Markdown(methods_text),
             style={"maxHeight": "300px", "overflow": "auto", "border": "1px solid #eee", "borderRadius": "6px", "padding": "12px"},
@@ -368,7 +368,7 @@ def layout() -> Any:
         html.P(
             "Checks every AI-extracted quote verbatim against its paper's markdown: how many values "
             "carry a quote, and how many quotes are actually in the text. \"Not found\" is a list to "
-            "spot-check, not a hallucination verdict — PDF conversion artifacts cause some misses.",
+            "spot-check, not a hallucination verdict: PDF conversion artifacts cause some misses.",
             className="text-muted small",
         ),
         dbc.Button("Run quote audit", id="report-quoteaudit-run", color="primary", outline=True, size="sm"),
@@ -432,7 +432,7 @@ def register_callbacks(app: Any) -> None:
 
         headline = html.Div([
             html.Strong(f"{audited} paper(s) audited"),
-            html.Span(f" ({skipped} skipped — markdown file missing)", className="text-muted") if skipped else None,
+            html.Span(f" ({skipped} skipped, markdown file missing)", className="text-muted") if skipped else None,
             html.Div(
                 f"coverage: {audit.quoted}/{audit.values} values quoted ({audit.coverage:.0%})  •  "
                 f"verbatim: {audit.verbatim}/{audit.checked} ({audit.verbatim_rate:.0%})"

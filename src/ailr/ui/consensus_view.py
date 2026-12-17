@@ -394,12 +394,12 @@ def register_callbacks(app: Any) -> None:
             )
         ]
         if existing:
-            summary.append(html.Small(f"Already adjudicated by {existing} — saving again replaces it.",
+            summary.append(html.Small(f"Already adjudicated by {existing}. Saving again replaces it.",
                                       className="text-muted d-block mb-2"))
         if agreed:
             summary.append(_agreed_block([(f, v) for f, v, _q in agreed]))
 
-        body = cards or [html.Div("The reviewers agree on every variable — click Save consensus to record it.",
+        body = cards or [html.Div("The reviewers agree on every variable. Click Save consensus to record it.",
                                   className="text-muted small")]
         return card, summary, body, state
 
@@ -431,7 +431,7 @@ def register_callbacks(app: Any) -> None:
 
         if trigger == "cons-undo" and undo_n:
             project.db.delete_consensus(int(sid))
-            return dbc.Alert("Consensus removed — this paper is back in the queue.", color="secondary",
+            return dbc.Alert("Consensus removed. This paper is back in the queue.", color="secondary",
                              className="py-1 mb-0"), {"ts": (undo_n or 0)}, no_update, no_update
 
         if trigger != "cons-save" or not save_n:
@@ -456,7 +456,7 @@ def register_callbacks(app: Any) -> None:
         agreed, _cards, fresh_state = _compare(project, int(sid))
         if _shape(state) != _shape(fresh_state):
             return dbc.Alert(
-                "The extractions for this paper changed since you opened it — someone submitted "
+                "The extractions for this paper changed since you opened it: someone submitted "
                 "again. The comparison below has been refreshed; please redo your choices.",
                 color="warning", className="py-1 mb-0",
             ), {"ts": (save_n or 0)}, no_update, no_update

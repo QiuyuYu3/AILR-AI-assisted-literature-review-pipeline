@@ -52,13 +52,13 @@ def layout() -> Any:
         [
             html.P(
                 "PRISMA asks every review to say where it is registered and where its protocol can "
-                "be read — including saying plainly that it is neither, which is a valid answer. "
+                "be read, including saying plainly that it is neither, which is a valid answer. "
                 "These go into the methods export.",
                 className="text-muted small",
             ),
             dbc.Row(
                 [
-                    dbc.Col(_field("Register", "reg-registry", meta.registry, "PROSPERO / OSF / INPLASY — blank if unregistered",
+                    dbc.Col(_field("Register", "reg-registry", meta.registry, "PROSPERO / OSF / INPLASY (blank if unregistered)",
                                    "The register the review is filed with."), width=4),
                     dbc.Col(_field("Registration number", "reg-number", meta.registration_number, "CRD42024xxxxxx",
                                    "As issued by the register."), width=4),

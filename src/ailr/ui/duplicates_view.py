@@ -148,7 +148,7 @@ def register_callbacks(app: Any) -> None:
                 errors += 1
         parts = [f"Restored {restored}."]
         if already:
-            parts.append(f"{already} already in the library (same DOI) — left as duplicates.")
+            parts.append(f"{already} already in the library (same DOI), so they were left as duplicates.")
         if skipped:
             parts.append(f"{skipped} have no stored full record (re-import to enable restore).")
         if errors:

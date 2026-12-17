@@ -108,7 +108,7 @@ class TestScreening:
         status = ai_runner.get_status("screening")
         assert status["error"] is None
         assert (status["done"], status["total"]) == (2, 2)
-        assert status["summary"] == "Screened 2/2 — include 0, exclude 0, uncertain 2."
+        assert status["summary"] == "Screened 2/2: include 0, exclude 0, uncertain 2."
         assert count_decisions(tmp_project.db, tmp_project.project_id, "ai") == 2
 
     def test_a_real_run_replaces_mock_decisions(self, tmp_project, api_client):
@@ -288,4 +288,4 @@ def test_preprocess_names_the_low_text_papers(tmp_project, monkeypatch):
 
     summary = ai_runner.get_status("preprocess")["summary"]
     assert summary.startswith("Converted 1, already done 0, failed 0")
-    assert f"Low-text (likely scanned/failed): 1 — #{sid}." in summary
+    assert f"Low-text (likely scanned/failed): 1 (#{sid})." in summary

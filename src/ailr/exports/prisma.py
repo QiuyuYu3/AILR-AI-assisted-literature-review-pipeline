@@ -139,7 +139,7 @@ def build_prisma_report(project: Project) -> str:
     c = prisma_counts(project)
 
     lines: list[str] = []
-    lines.append(f"# PRISMA Flow — {c['project_name']}")
+    lines.append(f"# PRISMA Flow: {c['project_name']}")
     lines.append("")
     lines.append(f"_Project type: {c['project_type']}. Auto-generated; AI and human reviewers reported separately (PRISMA-trAIce style)._")
     lines.append("")
@@ -183,7 +183,7 @@ def build_prisma_report(project: Project) -> str:
     lines.append("")
     lines.append(
         f"_AI reference (separate from the human flow): {c['ai_abstract_screened']} screened "
-        f"— include {c['ai_abstract_included']}, exclude {c['ai_abstract_excluded']}, uncertain {c['ai_abstract_uncertain']}._"
+        f"(include {c['ai_abstract_included']}, exclude {c['ai_abstract_excluded']}, uncertain {c['ai_abstract_uncertain']})._"
     )
     lines.append("")
 

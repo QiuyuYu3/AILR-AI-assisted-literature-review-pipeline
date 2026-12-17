@@ -22,11 +22,11 @@ from ailr.ui._project import get_project
 _STALE_BADGE = {
     "abstract": (
         "AI screening outdated",
-        "Criteria or the screening prompt changed since this paper was AI-screened — consider re-running before adjudicating.",
+        "Criteria or the screening prompt changed since this paper was AI-screened. Consider re-running it before adjudicating.",
     ),
     "full_text": (
         "AI extraction outdated",
-        "Criteria or the extraction prompt changed since this paper was AI-extracted — the flag_check verdict below predates the change.",
+        "Criteria or the extraction prompt changed since this paper was AI-extracted, so the flag_check verdict below predates the change.",
     ),
 }
 
@@ -405,7 +405,7 @@ def _resolved_list(cfg: ConflictConfig, reconciliations: list[dict]) -> Any:
                                         html.Br(),
                                         html.Small(
                                             f"by {r.get('adjudicator', '?')} • {r.get('timestamp', '')}"
-                                            + (f" — {rationale}" if rationale else ""),
+                                            + (f" • {rationale}" if rationale else ""),
                                             className="text-muted",
                                         ),
                                     ],

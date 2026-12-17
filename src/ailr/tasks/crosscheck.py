@@ -49,9 +49,9 @@ class CrossCheckSummary:
             base += ". Nothing flagged."
         elif self.per_issue:
             detail = ", ".join(f"{code}: {n}" for code, n in sorted(self.per_issue.items()))
-            base += f" — {self.findings} finding(s): {detail}."
+            base += f": {self.findings} finding(s) ({detail})."
         else:
-            base += f" — {self.findings} finding(s)."
+            base += f": {self.findings} finding(s)."
         if self.input_tokens or self.output_tokens:
             base += f" {self.input_tokens + self.output_tokens:,} tokens."
         if self.skipped_no_markdown:

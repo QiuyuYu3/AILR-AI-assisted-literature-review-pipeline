@@ -103,15 +103,15 @@ def ai_extraction_panel() -> list[Any]:
                 html.P("Path to a results .json (list / one record) or a FOLDER of per-paper .json. Keys are fixed reserved names. Use 'Run externally' below to copy the prompt and download a matching template.", className="text-muted small mb-1"),
                 html.Ul(
                     [
-                        html.Li([html.Code("source_id"), " or ", html.Code("doi"), " — which paper (else the filename is used)."], className="small"),
-                        html.Li([html.Code("extraction"), " — required object; ", html.Strong("each key = a field name"), " (match your Template), value is the value or ", html.Code('{"value":…, "quote":…}'), "."], className="small"),
+                        html.Li([html.Code("source_id"), " or ", html.Code("doi"), ": which paper (else the filename is used)."], className="small"),
+                        html.Li([html.Code("extraction"), ": required object, ", html.Strong("each key = a field name"), " (match your variables), and its value is the value or ", html.Code('{"value":…, "quote":…}'), "."], className="small"),
                         html.Li([html.Code("_flag_check"), " (per-criterion verdicts, as the prompt below asks for) or ", html.Code("flag_check.decision"), " (", html.Code("include / exclude / uncertain"), "): the AI's full-text verdict. Under assisted full-text screening a paper without one waits for it."], className="small"),
                     ],
                     className="mb-1",
                 ),
                 html.Details(
                     [
-                        html.Summary("Run externally — copy prompt / download template", className="small"),
+                        html.Summary("Run externally: copy prompt / download template", className="small"),
                         html.Div(
                             [
                                 dcc.Clipboard(target_id="extract-runprompt", title="Copy prompt", style={"display": "inline-block", "marginRight": "6px", "cursor": "pointer"}),
@@ -230,7 +230,7 @@ def layout() -> Any:
                                             message="Re-run the AI extraction for this paper with the current prompt and schema? "
                                                     "This calls the API and costs tokens. The previous AI extraction is kept as an "
                                                     "earlier version, and your saved values are not touched, but the form reloads "
-                                                    "when the run finishes — save any unsaved edits first.",
+                                                    "when the run finishes, so save any unsaved edits first.",
                                         ),
                                         style={"display": "inline-block"},
                                     ),
@@ -286,7 +286,7 @@ def layout() -> Any:
                                 className="mt-2",
                                 style={"display": "none"},
                             ),
-                            html.Small("Save draft keeps your edits without finalizing — click it before leaving, edits aren't kept otherwise. Submit marks the paper done and returns you to the list.", className="text-muted d-block mt-3"),
+                            html.Small("Save draft keeps your edits without finalizing. Click it before leaving, or your edits are not kept. Submit marks the paper done and returns you to the list.", className="text-muted d-block mt-3"),
                         ],
                         style=scroll_pane,
                     ),
@@ -788,7 +788,7 @@ def register_callbacks(app: Any) -> None:
             missing = _missing_form_fields(fields, val_ids, grid_ids)
             if missing:
                 return no_update, dbc.Alert(
-                    f"The extraction variables changed since this paper was opened — no input for: "
+                    f"The extraction variables changed since this paper was opened, and the form has no input for: "
                     f"{', '.join(missing)}. Go back to the full-text list and reopen it before saving.",
                     color="danger", className="py-1 mb-0",
                 ), no_update
@@ -1832,6 +1832,6 @@ def _readonly_tables(db: Any, src: Source, submitter_ids: list[str], fields: lis
             )
         )
     return html.Div(
-        [dbc.Alert("Read-only — you cannot edit another reviewer's extraction.", color="info", className="py-1 mb-2")]
+        [dbc.Alert("Read-only: you cannot edit another reviewer's extraction.", color="info", className="py-1 mb-2")]
         + blocks
     )

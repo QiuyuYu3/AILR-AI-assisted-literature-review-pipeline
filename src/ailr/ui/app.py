@@ -187,11 +187,11 @@ def build_app() -> Dash:
     )
     def _app_header(_tab):
         if not has_project():
-            return html.H4("ailr — no project open", className="mb-1 text-muted")
+            return html.H4("ailr · no project open", className="mb-1 text-muted")
         project = get_project()
         cfg = project.config
         return [
-            html.H4(f"ailr — {cfg.project.name}", className="mb-1"),
+            html.H4(f"ailr · {cfg.project.name}", className="mb-1"),
             html.P(workflow_summary(cfg), className="text-muted small mb-2"),
             _reconnect_control() if project.db.dialect == "postgresql" else None,
         ]
@@ -263,7 +263,7 @@ def build_app() -> Dash:
                     "Could not load this tab: ",
                     html.Code(str(e)),
                     html.Br(),
-                    html.Small("Often a transient database hiccup — click the tab again. If it keeps happening, copy this message."),
+                    html.Small("Often a transient database hiccup. Click the tab again, and if it keeps happening, copy this message."),
                 ],
                 color="danger",
                 className="m-3",

@@ -232,11 +232,11 @@ def register_callbacks(app: Any) -> None:
             rid = (reviewer or "").strip() or None
             actions = db.get_screening_actions(sid, reviewer_id=rid)
             show_reviewer = False
-            title = f"History — #{sid} (your timeline + final decisions)"
+            title = f"History: #{sid} (your timeline + final decisions)"
         else:
             actions = db.get_screening_actions(sid)
             show_reviewer = True
-            title = f"History — #{sid} (all reviewers)"
+            title = f"History: #{sid} (all reviewers)"
 
         body = _history_block(actions, src, show_reviewer=show_reviewer)
         return True, title, body
@@ -254,7 +254,7 @@ def register_callbacks(app: Any) -> None:
             return no_update, no_update, no_update
         sid = int(triggered["source"])
         findings = get_project().db.get_cross_checks(sid, stage="abstract", target_type="ai")
-        return True, f"Cross-check — #{sid} (AI screening decision)", crosscheck_findings_block(findings)
+        return True, f"Cross-check: #{sid} (AI screening decision)", crosscheck_findings_block(findings)
 
     @app.callback(
         Output("tag-modal", "is_open"),
@@ -325,7 +325,7 @@ def register_callbacks(app: Any) -> None:
                 continue
             author = s.authors[0].split(",")[0].strip() if s.authors else ""
             head = f"{author} {s.year}".strip() if s.year else author
-            options.append({"label": f"{head} — {s.title or '(untitled)'} (#{s.id})", "value": s.id})
+            options.append({"label": f"{head}: {s.title or '(untitled)'} (#{s.id})", "value": s.id})
 
         companions = db.list_study_companions([sid]).get(sid, [])
         current = (
@@ -447,7 +447,7 @@ def register_callbacks(app: Any) -> None:
             return no_update, no_update, no_update, no_update
         sid = int(triggered["source"])
         src = get_project().db.get_source(sid)
-        title = f"#{sid} — {src.title}" if src else f"#{sid}"
+        title = f"#{sid}: {src.title}" if src else f"#{sid}"
         return True, title, {"sid": sid}, "pdf"
 
     @app.callback(
@@ -501,7 +501,7 @@ def register_callbacks(app: Any) -> None:
         if triggered is None:
             return no_update, no_update, no_update
         sid = int(triggered["source"])
-        return True, f"Notes — #{sid}", {"sid": sid}
+        return True, f"Notes: #{sid}", {"sid": sid}
 
     @app.callback(
         Output("note-modal-list", "children"),

@@ -366,14 +366,14 @@ def register_callbacks(app: Any) -> None:
             return no_update, dbc.Alert(f"Re-convert #{sid} failed: {e}", color="danger", className="py-2 mb-2")
         if summary.converted:
             still_low = any(q["source_id"] == sid for q in summary.low_quality)
-            msg = f"#{sid} re-converted." + (" Still low-text — the PDF is likely scanned; install and select the marker backend (OCR)." if still_low else "")
+            msg = f"#{sid} re-converted." + (" Still low-text, so the PDF is likely scanned. Install and select the marker backend (OCR)." if still_low else "")
             color = "warning" if still_low else "success"
         elif summary.failed:
             err = summary.failures[0]["error"] if summary.failures else "unknown error"
             msg = f"#{sid} re-convert failed: {err}"
             color = "danger"
         else:
-            msg = f"#{sid} not re-converted — no PDF found for this source."
+            msg = f"#{sid} not re-converted: no PDF found for this source."
             color = "secondary"
         return {"ts": time.time()}, dbc.Alert(msg, color=color, className="py-2 mb-2")
 
@@ -663,7 +663,7 @@ def register_callbacks(app: Any) -> None:
                 [
                     dbc.Alert(
                         "No sources qualify for full-text review yet. A paper arrives here once abstract "
-                        "screening is finished with it and settled on include — every reviewer the workflow "
+                        "screening is finished with it and settled on include: every reviewer the workflow "
                         "calls for has voted, and any disagreement has been adjudicated on Abstract → Conflicts. "
                         "Use the ‘Needs full-text’ filter to see included papers still awaiting their PDF/markdown.",
                         color="info",
@@ -738,7 +738,7 @@ def register_callbacks(app: Any) -> None:
         n_reviewed = db.count_reviewer_decisions(pid, rid, stage="full_text")
         counts = f"{n_reviewed} / {total_candidates} reviewed by you • {total} match current filter"
         if stale_ids:
-            counts += f" • {len(stale_ids)} AI extraction(s) outdated — re-run extraction"
+            counts += f" • {len(stale_ids)} AI extraction(s) outdated (re-run extraction)"
         return cards, counts, prev_disabled, next_disabled, page_info
 
 
@@ -792,7 +792,7 @@ def _ft_card(
     if ai_decision is not None:
         if workflow != "off" and not my_decision:
             ai_panel = dbc.Alert(
-                "AI already assessed — its verdict appears after you submit your decision.",
+                "AI already assessed. Its verdict appears after you submit your decision.",
                 color="secondary",
                 className="py-1 mt-2 small",
             )
@@ -852,7 +852,7 @@ def _ft_card(
                 size="sm", color="link", className="p-0 me-3 text-secondary",
             ),
             dbc.Tooltip(
-                "Several reports of one study — main paper, protocol, secondary analysis — count as "
+                "Several reports of one study (main paper, protocol, secondary analysis) count as "
                 "one study in the PRISMA flow. All of them stay in the review; only the study count "
                 "changes. Not the same as Duplicate.",
                 target={"type": "ft-study-btn", "source": sid}, placement="bottom",
@@ -882,7 +882,7 @@ def _ft_card(
                     id={"type": "ft-open-consensus", "source": sid},
                     size="sm", color="warning", outline=True, className="me-2",
                 ),
-                dbc.Badge("Two extractions — needs reconciling", color="warning", className="align-middle"),
+                dbc.Badge("Two extractions to reconcile", color="warning", className="align-middle"),
             ],
             className="mt-2",
         )
@@ -917,7 +917,7 @@ def _ft_card(
         ) and extract_verify
         if drafted_by is not None:
             status_badge = dbc.Badge(
-                "Your draft — in progress" if drafted_by == reviewer_id else f"In progress by {drafted_by}",
+                "In progress (your draft)" if drafted_by == reviewer_id else f"In progress by {drafted_by}",
                 color="info", className="align-middle",
             )
         elif extracted_by is None:
@@ -936,7 +936,7 @@ def _ft_card(
         ]
         if stale:
             children.append(
-                dbc.Badge("AI extraction outdated — re-run", color="warning", className="align-middle ms-2",
+                dbc.Badge("AI extraction outdated: re-run", color="warning", className="align-middle ms-2",
                           title="Criteria or the extraction prompt changed since this paper was AI-extracted."),
             )
         extract_row = html.Div(children, className="mt-2")
@@ -958,7 +958,7 @@ def _ft_card(
     low_text_badge: Any = None
     if low_text:
         low_text_badge = html.Div(
-            dbc.Badge("low-text PDF — may be scanned; check or re-convert (e.g. marker)", color="warning"),
+            dbc.Badge("low-text PDF, possibly scanned: check or re-convert (e.g. marker)", color="warning"),
             className="mt-1",
         )
 

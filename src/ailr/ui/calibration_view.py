@@ -61,7 +61,7 @@ def _pick_options(test_stage: str) -> list[dict]:
     options = []
     for s in sources:
         doi = getattr(s, "doi", None)
-        label = f"{_author_year_src(s)} — {s.title or '(untitled)'} (#{s.id})" + (f" · {doi}" if doi else "")
+        label = f"{_author_year_src(s)}: {s.title or '(untitled)'} (#{s.id})" + (f" · {doi}" if doi else "")
         options.append({"label": label, "value": s.id})
     return options
 
@@ -102,7 +102,7 @@ def layout(stage: str = "abstract") -> Any:
             className="small",
         )
         quick_bullet = html.Li(
-            "Quick test runs into a separate test table — iterate the prompt freely without touching real data.",
+            "Quick test writes to a separate test table, so you can iterate on the prompt freely without touching real data.",
             className="small",
         )
     else:
@@ -114,7 +114,7 @@ def layout(stage: str = "abstract") -> Any:
             className="small",
         )
         quick_bullet = html.Li(
-            "Quick test runs into a separate test table — eyeball the extracted fields and the derived "
+            "Quick test writes to a separate test table, so you can eyeball the extracted fields and the derived "
             "full-text decision without touching real data.",
             className="small",
         )
@@ -153,7 +153,7 @@ def layout(stage: str = "abstract") -> Any:
             ),
             html.Div(
                 [
-                    dbc.Label("Papers — search by author / title / DOI / id", className="small fw-bold"),
+                    dbc.Label("Papers (search by author / title / DOI / id)", className="small fw-bold"),
                     dcc.Dropdown(
                         id=f"{p}-pick",
                         options=_pick_options(_test_stage(stage)),
@@ -420,7 +420,7 @@ def _agreement_block(project: Any, run_id: int, stage: str) -> Any:
             [
                 html.Summary(f"{len(disagreements)} disagreement(s)", className="small"),
                 html.Ul(
-                    [html.Li(f"#{d['source_id']} — AI {d['ai']} / you {d['human']}", className="small")
+                    [html.Li(f"#{d['source_id']}: AI {d['ai']} / you {d['human']}", className="small")
                      for d in disagreements],
                     className="mb-0",
                 ),
@@ -445,7 +445,7 @@ def _render_quick_screening(run_value: Any) -> Any:
     except Exception as e:
         return dbc.Alert(f"Could not load decisions for run #{run_id}: {e}", color="danger")
     if not decisions:
-        return dbc.Alert("This run produced no decisions (the run may have failed — check the status above, then re-run).", color="warning")
+        return dbc.Alert("This run produced no decisions (the run may have failed: check the status above, then re-run).", color="warning")
     counts = {"include": 0, "exclude": 0, "uncertain": 0}
     for d in decisions:
         if d["decision"] in counts:
@@ -485,7 +485,7 @@ def _render_quick_extraction(run_value: Any) -> Any:
     project = get_project()
     runs = project.db.list_test_runs(project.project_id, "extraction")
     if not runs:
-        return dbc.Alert("No test runs yet. Set N and click Run. (Needs papers with markdown — preprocess PDFs first.)", color="info")
+        return dbc.Alert("No test runs yet. Set N and click Run. (Needs papers with markdown: convert the PDFs first.)", color="info")
     try:
         run_id = int(run_value) if run_value else runs[0]["id"]
     except (TypeError, ValueError):
@@ -630,7 +630,7 @@ def _quote_audit_block(project: Any, extractions: list[dict]) -> Any:
             html.Details([
                 html.Summary(html.Small("per-field breakdown / quotes not found", className="text-muted")),
                 table,
-                html.Div([html.Small("Not found in paper text (spot-check by hand — PDF conversion "
+                html.Div([html.Small("Not found in paper text (spot-check by hand, since PDF conversion "
                                      "artifacts cause some misses):", className="text-muted fw-bold")] + misses)
                 if misses else html.Small("Every quote was found verbatim.", className="text-success"),
             ]),

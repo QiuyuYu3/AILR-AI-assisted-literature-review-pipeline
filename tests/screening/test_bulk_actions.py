@@ -53,7 +53,7 @@ def test_bulk_skips_papers_another_human_already_screened(tmp_project, bulk_appl
 
     out = component_text(bulk_apply(1, [{"id": s} for s in ids], "abstract", "exclude", "not dyadic", "bo"))
     assert "Marked 1 source(s) as exclude" in out
-    assert "2 skipped — already reviewed by someone else" in out
+    assert "2 skipped: already reviewed by someone else" in out
 
     votes = tmp_project.db.get_human_decisions_for_sources(ids, stage="abstract")
     assert [(v["reviewer_id"], v["decision"]) for v in votes[ids[0]]] == [("amber", "include")]
@@ -73,7 +73,7 @@ def test_bulk_skips_papers_i_already_decided(tmp_project, bulk_apply):
     vote(tmp_project.db, ids[0], "include", "bo", stage="abstract")
     out = component_text(bulk_apply(1, [{"id": s} for s in ids], "abstract", "exclude", "", "bo"))
     assert "Marked 1 source(s)" in out
-    assert "1 skipped — you had already decided them" in out
+    assert "1 skipped: you had already decided them" in out
 
 
 def test_running_the_same_bulk_twice_changes_nothing(tmp_project, bulk_apply):

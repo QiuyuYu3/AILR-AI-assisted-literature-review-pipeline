@@ -32,7 +32,7 @@ def layout() -> Any:
     return html.Div(
         [
             html.H4("Database"),
-            html.P("Read-only view of the raw tables — including the isolated test_* tables and AI extraction values. Paginated below; sort/filter/page act on the whole loaded table.", className="text-muted small"),
+            html.P("Read-only view of the raw tables, including the isolated test_* tables and AI extraction values. Paginated below; sort/filter/page act on the whole loaded table.", className="text-muted small"),
             dbc.Row(
                 [
                     dbc.Col(

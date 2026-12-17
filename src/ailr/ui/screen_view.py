@@ -163,7 +163,7 @@ def screening_prompt_panel() -> list[Any]:
         ),
         with_help(
             dbc.Label("Additional instructions (optional)", className="fw-bold mb-0 me-1"),
-            "Free-form guidance appended to the screening prompt — e.g. at the abstract stage be "
+            "Free-form guidance appended to the screening prompt, e.g. at the abstract stage be "
             "lenient and exclude only on clear violations, leaving borderline cases for full text. "
             "The criteria stay the same across stages; stage-specific judgement goes here.",
             "screen-additional-help",
@@ -254,8 +254,8 @@ def screening_crosscheck_prompt_panel() -> list[Any]:
         dbc.Alert(
             [
                 html.Strong("This is the prompt for cross-check, not for screening. "),
-                "It is given a decision that already exists — the verdict, its reason and the quotes "
-                "offered as support — plus the title and abstract, and asked whether the abstract backs "
+                "It is given a decision that already exists (the verdict, its reason and the quotes "
+                "offered as support) plus the title and abstract, and asked whether the abstract backs "
                 "it up. ailr ships a default, so you only need to touch this if your criteria need "
                 "domain-specific guidance.",
             ],
@@ -263,7 +263,7 @@ def screening_crosscheck_prompt_panel() -> list[Any]:
         ),
         with_help(
             html.H6("Additional instructions (optional)", className="mb-0 me-1"),
-            "Appended to the cross-check prompt — e.g. how strict to be about a criterion the abstract rarely states outright.",
+            "Appended to the cross-check prompt, e.g. how strict to be about a criterion the abstract rarely states outright.",
             "screen-cc-additional-help",
         ),
         dbc.Textarea(
@@ -351,7 +351,7 @@ def ai_screening_panel() -> list[Any]:
         dcc.Interval(id="screen-crosscheck-all-poll", interval=1200, disabled=True),
         html.P("A second model can also re-judge each decision against the abstract. This one costs tokens, "
                "needs a different model from the one that screened (Settings -> Cross-check), and is one call "
-               "per paper — at this stage that is the whole corpus, so it is the expensive button on the page.",
+               "per paper. At this stage that is the whole corpus, so it is the expensive button on the page.",
                className="text-muted small mb-1 mt-3"),
         dbc.Switch(id="screen-crosscheck-llm-mock", label="Mock (no API calls)", value=True, className="small"),
         dbc.Button("LLM cross-check all decisions", id="screen-crosscheck-llm", color="secondary", outline=True, size="sm"),
@@ -361,12 +361,12 @@ def ai_screening_panel() -> list[Any]:
         html.Details(
             [
                 html.Summary("Import AI results run elsewhere (optional)", className="fw-bold"),
-                html.P("Only needed if you ran the AI outside ailr (e.g. ChatGPT/Claude). Path to a .json (list / one record) or a FOLDER of per-paper .json. Keys are fixed reserved names — anything else is ignored.", className="text-muted small mb-1 mt-2"),
+                html.P("Only needed if you ran the AI outside ailr (e.g. ChatGPT/Claude). Path to a .json (list / one record) or a FOLDER of per-paper .json. Keys are fixed reserved names, and anything else is ignored.", className="text-muted small mb-1 mt-2"),
                 html.Ul(
                     [
-                        html.Li([html.Code("source_id"), " or ", html.Code("doi"), " — which paper (else the filename is used)."], className="small"),
-                        html.Li([html.Code("decision"), " — required, must be ", html.Code("include / exclude / uncertain"), "."], className="small"),
-                        html.Li([html.Code("reasoning"), ", ", html.Code("confidence"), ", ", html.Code("matched_criteria"), ", ", html.Code("evidence_quotes"), " — optional."], className="small"),
+                        html.Li([html.Code("source_id"), " or ", html.Code("doi"), ": which paper (else the filename is used)."], className="small"),
+                        html.Li([html.Code("decision"), ": required, must be ", html.Code("include / exclude / uncertain"), "."], className="small"),
+                        html.Li([html.Code("reasoning"), ", ", html.Code("confidence"), ", ", html.Code("matched_criteria"), ", ", html.Code("evidence_quotes"), ": optional."], className="small"),
                     ],
                     className="mb-1",
                 ),
@@ -380,7 +380,7 @@ def ai_screening_panel() -> list[Any]:
                 ),
                 html.Details(
                     [
-                        html.Summary("Run externally — copy prompt / download template", className="small"),
+                        html.Summary("Run externally: copy prompt / download template", className="small"),
                         html.Div(
                             [
                                 dcc.Clipboard(target_id="screen-runprompt", title="Copy prompt", style={"display": "inline-block", "marginRight": "6px", "cursor": "pointer"}),
@@ -846,7 +846,7 @@ def register_callbacks(app: Any) -> None:
         bits = [f"{version} · {v['created_at']}"]
         if v.get("notes"):
             bits.append(v["notes"])
-        header = " — ".join(bits)
+        header = " · ".join(bits)
         composed = v.get("composed")
         if not composed:
             return header
@@ -1159,7 +1159,7 @@ def register_callbacks(app: Any) -> None:
         n_reviewed, total_sources = db.screen_counts(pid, rid)
         counts_text = f"{n_reviewed} / {total_sources} reviewed by you • {total} match current filter"
         if stale_ids:
-            counts_text += f" • {len(stale_ids)} AI screening(s) outdated — re-run with ‘Re-screen everything’"
+            counts_text += f" • {len(stale_ids)} AI screening(s) outdated (re-run with ‘Re-screen everything’)"
         return cards, prev_disabled, next_disabled, page_info, counts_text
 
 

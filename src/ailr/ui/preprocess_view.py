@@ -22,13 +22,13 @@ def pdf_tools_panel() -> list[Any]:
     Rendered on the full-text Workflow tab."""
     return [
         # ── Step 1 — PDFs (auto-linked from data/pdfs) ───────────────────────
-        dbc.Label("Step 1 — PDFs", className="fw-bold"),
-        html.P("Export your Zotero library (Export → Format: RIS, with 'Export Files' checked) into this project's data/pdfs folder. PDFs are linked automatically when you open the full-text pages — no path to enter, and the link travels with the shared project.", className="text-muted small mb-1"),
+        dbc.Label("Step 1: PDFs", className="fw-bold"),
+        html.P("Export your Zotero library (Export → Format: RIS, with 'Export Files' checked) into this project's data/pdfs folder. PDFs are linked automatically when you open the full-text pages. There is no path to enter, and the link travels with the shared project.", className="text-muted small mb-1"),
         dbc.Button("Re-scan data/pdfs", id="ft-linkpdf-run", color="secondary", outline=True, size="sm"),
         html.Div(id="ft-linkpdf-status", className="small mt-2"),
         # ── Step 2 — Convert PDFs to markdown ────────────────────────────────
         html.Hr(className="my-3"),
-        dbc.Label("Step 2 — Convert PDFs to markdown", className="fw-bold"),
+        dbc.Label("Step 2: Convert PDFs to markdown", className="fw-bold"),
         dbc.InputGroup(
             [
                 dbc.InputGroupText("Low-text warning threshold (chars)"),
@@ -53,8 +53,8 @@ def pdf_tools_panel() -> list[Any]:
                 dbc.Select(
                     id="ft-backend",
                     options=[
-                        {"label": "pymupdf — fast, text PDFs", "value": "pymupdf"},
-                        {"label": "marker — OCR, scanned PDFs", "value": "marker"},
+                        {"label": "pymupdf (fast, text PDFs)", "value": "pymupdf"},
+                        {"label": "marker (OCR, scanned PDFs)", "value": "marker"},
                     ],
                     value=get_project().config.preprocess.pdf_backend,
                 ),
@@ -70,10 +70,10 @@ def pdf_tools_panel() -> list[Any]:
         dcc.Interval(id="ft-preprocess-poll", interval=1500, disabled=True),
         # ── Step 3 (optional) — import converted .md instead ─────────────────
         html.Hr(className="my-3"),
-        dbc.Label("Step 3 (optional) — …or import converted .md", className="fw-bold"),
+        dbc.Label("Step 3 (optional): …or import converted .md", className="fw-bold"),
         html.P(
             "Use this instead of Step 2 if you converted the PDFs to markdown elsewhere. The paper must already "
-            "have a linked PDF (do Step 1 first). Each .md is matched to a paper by name — either give it the same "
+            "have a linked PDF (do Step 1 first). Each .md is matched to a paper by name: either give it the same "
             "filename as the PDF (Smith 2020.pdf → Smith 2020.md), or name it by the Zotero attachment number "
             "(1234.md, or a 1234/ subfolder). Subfolders are searched; matches are copied to data/markdown/.",
             className="text-muted small mb-1",
@@ -141,7 +141,7 @@ def register_callbacks(app: Any) -> None:
                 reload_project()
         if backend == "marker" and shutil.which("marker_single") is None:
             return dbc.Alert(
-                "marker is selected but 'marker_single' is not on PATH — install marker (e.g. pip install marker-pdf) "
+                "marker is selected but 'marker_single' is not on PATH. Install marker (e.g. pip install marker-pdf) "
                 "or conversions will fail. pymupdf works without any install.",
                 color="warning",
                 className="py-1 mb-2 mt-1",

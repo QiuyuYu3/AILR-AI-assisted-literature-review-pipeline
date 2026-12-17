@@ -27,7 +27,7 @@ _DB_OPTIONS = [
     {"label": "Trial register", "value": "Trial register"},
     {"label": "Other database (type below)", "value": "__other__"},
     # PRISMA 2020 reports these separately from database searching, as a second identification arm.
-    {"label": "— Found another way —", "value": "__sep__", "disabled": True},
+    {"label": "Found another way:", "value": "__sep__", "disabled": True},
     {"label": "Citation searching / snowballing", "value": "Citation searching"},
     {"label": "Hand searching", "value": "Hand searching"},
     {"label": "Websites / organisations / grey literature", "value": "Grey literature"},
@@ -103,7 +103,7 @@ def layout() -> Any:
                 className="text-muted small",
             ),
             dbc.Label("Where these records came from", className="fw-bold small"),
-            dcc.Dropdown(id="import-ref-db", options=_DB_OPTIONS, placeholder="Required — select before importing", className="mb-1"),
+            dcc.Dropdown(id="import-ref-db", options=_DB_OPTIONS, placeholder="Required: select before importing", className="mb-1"),
             html.Small(
                 "Records found by citation searching, hand searching, or on websites are reported "
                 "as a separate arm of the PRISMA flow, so pick the matching option rather than "
@@ -111,7 +111,7 @@ def layout() -> Any:
                 className="text-muted d-block mb-2",
             ),
             dbc.Input(id="import-ref-db-custom", placeholder="Custom source name", className="mb-3", style={"maxWidth": "320px"}),
-            dbc.Label("Search details (optional — archived for your methods / PRISMA)", className="fw-bold small"),
+            dbc.Label("Search details (optional, archived for your methods / PRISMA)", className="fw-bold small"),
             dbc.Textarea(id="import-ref-query", placeholder="Search query / strategy for this database", style={"height": "70px"}, className="mb-2"),
             dbc.Row(
                 [
@@ -205,14 +205,14 @@ def register_callbacks(app: Any) -> None:
         if r.failed:
             body.append(html.Div(f"{r.failed} record(s) failed to import:", className="text-danger small mt-1"))
             body.append(html.Ul(
-                [html.Li(f"{(f.get('title') or '(no title)')[:80]} — {f.get('error', '')}", className="small text-danger")
+                [html.Li(f"{(f.get('title') or '(no title)')[:80]}: {f.get('error', '')}", className="small text-danger")
                  for f in r.failures[:10]],
                 className="mb-0",
             ))
         missing_doi = project.db.count_sources_missing_doi(project.project_id)
         if missing_doi:
             body.append(html.Div(
-                f"{missing_doi} source(s) in this project have no DOI — DOI is the stable key for de-duplication, "
+                f"{missing_doi} source(s) in this project have no DOI. DOI is the stable key for de-duplication, "
                 "PDF linking and exports. Add them on the Sources tab (“Edit metadata”).",
                 className="text-warning small mt-1",
             ))

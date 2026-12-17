@@ -160,7 +160,7 @@ def _agreement_lines(db, pid: int, stage: str, label: str) -> list[str]:
             for x, y, n, st in others
         )
         lines.append("")
-        lines.append(f"Other reviewer pairs at {label} — {extras}.")
+        lines.append(f"Other reviewer pairs at {label}: {extras}.")
     return lines
 
 

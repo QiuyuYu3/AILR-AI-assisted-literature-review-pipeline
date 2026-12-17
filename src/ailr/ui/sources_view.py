@@ -99,7 +99,7 @@ def _initial_tag_select_options() -> list[dict]:
     project = get_project()
     tags = project.db.list_tags(project.project_id)
     if not tags:
-        return [{"label": "(no tags — create some in Tags tab)", "value": ""}]
+        return [{"label": "(no tags yet: create some on the Tags page)", "value": ""}]
     return [{"label": "Pick a tag", "value": ""}] + [
         {"label": t["name"], "value": str(t["id"])} for t in tags
     ]
@@ -186,7 +186,7 @@ def _extraction_detail(source_id: int) -> Any:
         flag_block = html.Div(
             [
                 html.H6("Flag check", className="mt-3"),
-                html.Ul([html.Li(f"{f.get('criterion_id', '?')}: {f.get('verdict', '')} — {f.get('reason', '')}", className="small") for f in flag]),
+                html.Ul([html.Li(f"{f.get('criterion_id', '?')}: {f.get('verdict', '')}. {f.get('reason', '')}", className="small") for f in flag]),
             ]
         )
     return html.Div([html.Div(src.title if src else "", className="text-muted small mb-2"), table, flag_block])
@@ -326,7 +326,7 @@ def layout() -> Any:
                     ),
                     dbc.Input(
                         id="sources-quickfilter",
-                        placeholder="Quick filter — type to search all columns (or use each column's filter menu)",
+                        placeholder="Quick filter: type to search all columns (or use each column's filter menu)",
                         debounce=False,
                         className="mb-2",
                     ),
@@ -398,7 +398,7 @@ def register_callbacks(app: Any) -> None:
         sid = selected[0].get("id")
         if sid is None:
             return no_update, no_update, no_update
-        return True, f"AI extraction — #{sid}", _extraction_detail(int(sid))
+        return True, f"AI extraction: #{sid}", _extraction_detail(int(sid))
 
     @app.callback(
         Output("sources-edit-modal", "is_open"),
@@ -427,7 +427,7 @@ def register_callbacks(app: Any) -> None:
         if src is None:
             return (no_update,) * 11 + (dbc.Alert(f"Source #{sid} not found.", color="danger", className="py-1 mb-0"),)
         authors_text = "\n".join(src.authors) if src.authors else ""
-        return (True, f"Edit metadata — #{sid}", {"sid": int(sid)},
+        return (True, f"Edit metadata: #{sid}", {"sid": int(sid)},
                 src.doi or "", src.title or "", authors_text, src.year, src.journal or "",
                 src.source_database or "", src.abstract or "", "", "")
 
@@ -483,8 +483,8 @@ def register_callbacks(app: Any) -> None:
         n = project.db.count_sources_missing_doi(project.project_id)
         if n:
             return dbc.Alert(
-                f"{n} source(s) have no DOI. DOI is the stable key for de-duplication, PDF linking and exports — "
-                "select a row and click “Edit metadata” to add one.",
+                f"{n} source(s) have no DOI. DOI is the stable key for de-duplication, PDF linking and exports. "
+                "Select a row and click “Edit metadata” to add one.",
                 color="warning",
                 className="py-2 mb-2",
             )
@@ -616,9 +616,9 @@ def register_callbacks(app: Any) -> None:
         stage_label = "abstract" if stage == "abstract" else "full-text"
         msg: list = [f"Marked {len(applied)} source(s) as {decision} at the {stage_label} stage (by {rid})."]
         if mine_already:
-            msg.append(html.Div(f"{len(mine_already)} skipped — you had already decided them. Reset them first to change your vote.", className="small"))
+            msg.append(html.Div(f"{len(mine_already)} skipped: you had already decided them. Reset them first to change your vote.", className="small"))
         if taken:
-            msg.append(html.Div(f"{len(taken)} skipped — already reviewed by someone else ({stage_label} takes {team_humans} human reviewer(s) per paper).", className="small"))
+            msg.append(html.Div(f"{len(taken)} skipped: already reviewed by someone else ({stage_label} takes {team_humans} human reviewer(s) per paper).", className="small"))
         return dbc.Alert(msg, color="success" if applied else "warning")
 
     @app.callback(
