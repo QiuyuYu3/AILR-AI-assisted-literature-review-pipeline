@@ -24,13 +24,13 @@ The app keeps two kinds of things completely separate, and team mode shares them
 ```
 
 **1. The data: decisions, extractions, the audit trail.**
-The app writes everything it *produces* into a database. On a solo project that database is a single **SQLite** file (`data/review.sqlite`) inside your project folder. That is handy, but only one person can use one file. For a team you swap it for a **PostgreSQL** database: the same kind of storage, but running as a server on the internet that many people can connect to at the same time. Each teammate still runs their own copy of the app on their own laptop; those copies are just **windows onto the same shared database**, so the moment reviewer A records a decision, it is in the database, and reviewer B sees it the next time their page loads. The app behaves identically on SQLite or PostgreSQL; it just needs to be told which one to use.
+The app writes everything it *produces* into a database. On a solo project that database is a single **SQLite** file (`data/review.sqlite`) inside your project folder. That is handy, but only one person can use one file. For a team you swap it for a **PostgreSQL** database: the same kind of storage, but running as a server on the internet that many people can connect to at the same time. Each teammate still runs their own copy of the app on their own laptop. Those copies are just **windows onto the same shared database**, so the moment reviewer A records a decision, it is in the database, and reviewer B sees it the next time their page loads. The app behaves identically on SQLite or PostgreSQL. It just needs to be told which one to use.
 
 **2. The config and PDFs: your criteria, prompts, schema, and the PDF files.**
-These are **not** in the database; they are plain files in the project *folder*. So they are shared a different way: by putting the folder somewhere everyone can reach (a synced drive or a git repository). Everyone must use the **same folder contents and the same project name**, because the database is namespaced by project name and your results are only comparable if everyone screened against the same criteria and prompt.
+These are **not** in the database. They are plain files in the project *folder*. So they are shared a different way: by putting the folder somewhere everyone can reach (a synced drive or a git repository). Everyone must use the **same folder contents and the same project name**, because the database is namespaced by project name and your results are only comparable if everyone screened against the same criteria and prompt.
 
 :::{important}
-**How does the app know which database to use?** Through `storage.database_url` in the project's `lit_review.yaml`. When it is set, the app uses that shared database; when it is blank, the app falls back to the local SQLite file. Because the URL lives in the project folder, sharing the folder shares the connection too, and each project's yaml can point to its own database. The trade-off: the URL contains a password, so keep `lit_review.yaml` to a **private** synced drive or private repo (the generated `.gitignore` keeps it out of git).
+**How does the app know which database to use?** Through `storage.database_url` in the project's `lit_review.yaml`. When it is set, the app uses that shared database, and when it is blank, the app falls back to the local SQLite file. Because the URL lives in the project folder, sharing the folder shares the connection too, and each project's yaml can point to its own database. The trade-off: the URL contains a password, so keep `lit_review.yaml` to a **private** synced drive or private repo (the generated `.gitignore` keeps it out of git).
 :::
 
 ## What you need
@@ -42,26 +42,26 @@ These are **not** in the database; they are plain files in the project *folder*.
 
 ## Step 1: Create the shared database (once)
 
-One person sets this up; everyone else just receives the URL.
+One person sets this up, and everyone else just receives the URL.
 
-1. Create a **PostgreSQL database** with any managed host. Several offer a **free tier** that is plenty for a review project; you do not need to install or run anything yourself. After signing up you create a database and the host gives you a **connection URL** that looks roughly like this:
+1. Create a **PostgreSQL database** with any managed host. Several offer a **free tier** that is plenty for a review project, and you do not need to install or run anything yourself. After signing up you create a database and the host gives you a **connection URL** that looks roughly like this:
 
    ```
    postgresql://user:password@host.example.com/dbname?sslmode=require
    ```
 
-2. **Use the URL as-is.** Paste it exactly as the host gave it. ailr automatically selects the right driver, so `postgresql://`, `postgres://`, and `postgresql+psycopg://` all work. (Older docs told you to change the prefix to `postgresql+psycopg://`; that still works but is no longer required.)
+2. **Use the URL as-is.** Paste it exactly as the host gave it. ailr automatically selects the right driver, so `postgresql://`, `postgres://`, and `postgresql+psycopg://` all work.
 
 3. In **Step 2** below you put this URL into the project's `lit_review.yaml`. Because it contains the password, share the project folder **privately** (a synced drive like Box, or a **private** git repo), never a public git repo. The generated `.gitignore` excludes `lit_review.yaml` so it isn't committed by accident.
 
 There are three ways to get that database, from easiest to most involved, all giving you the same kind of PostgreSQL connection URL:
 
-- **Managed host, free tier** *(recommended to start)*: a company runs the database for you in the cloud; you just sign up and create one. No installation, and the free tier is usually enough for a review.
+- **Managed host, free tier** *(recommended to start)*: a company runs the database for you in the cloud, and you just sign up and create one. No installation, and the free tier is usually enough for a review.
 - **Managed host, paid plan**: the same, but with more storage or performance if a large project outgrows the free tier. Usually a few dollars a month.
 - **Self-hosted**: you run PostgreSQL yourself on a machine you control (a lab server, or a cloud virtual machine you rent). This gives the most control and is sometimes required when your institution mandates that data stay on your own infrastructure. But you take on installing it, backups, and keeping it online, so only choose this if you have that need and some IT support.
 
 :::{note}
-The database starts **empty**. It fills up as the team works; there is nothing to import here. If you already have a solo project with data in it, see [Moving a solo project to a team database](#moving-a-solo-project-to-a-team-database) instead.
+The database starts **empty**. It fills up as the team works, so there is nothing to import here. If you already have a solo project with data in it, see [Moving a solo project to a team database](#moving-a-solo-project-to-a-team-database) instead.
 :::
 
 ## Step 2: Point the project at it
@@ -102,7 +102,7 @@ How the work splits depends on the [workflow mode](concepts.md#workflow-modes):
 | `assisted` screening | each paper is screened by **one human**: whoever opens a paper first claims it, and the app **rejects a second human vote** on an already-screened paper, so two people working at once never collide or double-count |
 | `independent` screening | **both humans** review every paper (Cochrane dual screening), each blinded to the other, then you reconcile the disagreements in **Conflicts** |
 
-So in `assisted` mode the queue naturally divides itself as people work through it; in `independent` mode everyone covers the whole set on purpose.
+So in `assisted` mode the queue naturally divides itself as people work through it, while in `independent` mode everyone covers the whole set on purpose.
 
 The two screening stages carry their own mode, so a team can split the abstract queue and still have both people read every full text.
 
@@ -126,10 +126,10 @@ This copies all of the project's data into PostgreSQL. Afterwards, set `storage.
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Settings shows a local SQLite file, not the shared DB | `database_url` is missing/misspelled in `lit_review.yaml`, or that teammate's copy of the file didn't sync | add `storage.database_url` to the yaml; make sure everyone has the same `lit_review.yaml` |
-| Teammates can't see each other's decisions | different **project names**, or one person isn't on the shared DB | use the identical project name everywhere; check Settings shows the same database for everyone |
-| App can't connect to the database | a copy/paste error in the URL, or the host/network is unreachable | check the URL is exactly what the host gave (including `?sslmode=require` if present); the prefix can be `postgresql://` or `postgresql+psycopg://`, either works |
-| Pages wait about 10 seconds, then show a database error | the network dropped, or the host is slow to wake a suspended database | check the connection; if the host routinely needs longer to wake, add `connect_timeout=30` to the URL (`...?sslmode=require&connect_timeout=30`) |
-| Clicks stop responding for a while after the laptop slept or changed Wi-Fi | the connections the app kept open died while it was away, and the next click waits for the system to give up on them | after five idle minutes the app starts fresh connections by itself; after a shorter break, click **Reconnect to the database** under the project name, then click again (a click already waiting still finishes on its own) |
+| Settings shows a local SQLite file, not the shared DB | `database_url` is missing/misspelled in `lit_review.yaml`, or that teammate's copy of the file didn't sync | add `storage.database_url` to the yaml and make sure everyone has the same `lit_review.yaml` |
+| Teammates can't see each other's decisions | different **project names**, or one person isn't on the shared DB | use the identical project name everywhere, and check that Settings shows the same database for everyone |
+| App can't connect to the database | a copy/paste error in the URL, or the host/network is unreachable | check the URL is exactly what the host gave (including `?sslmode=require` if present). The prefix can be `postgresql://` or `postgresql+psycopg://` |
+| Pages wait about 10 seconds, then show a database error | the network dropped, or the host is slow to wake a suspended database | check the connection. If the host routinely needs longer to wake, add `connect_timeout=30` to the URL (`...?sslmode=require&connect_timeout=30`) |
+| Clicks stop responding for a while after the laptop slept or changed Wi-Fi | the connections the app kept open died while it was away, and the next click waits for the system to give up on them | after five idle minutes the app starts fresh connections by itself. After a shorter break, click **Reconnect to the database** under the project name, then click again (a click already waiting still finishes on its own) |
 | PDFs won't open for a teammate | the project folder (with `data/pdfs/`) hasn't finished syncing on their machine | let the shared drive finish syncing, then click **Re-scan data/pdfs** on the full-text Workflow page |
-| A second screening vote was rejected | `assisted` mode allows **one human per paper** | this is expected: that paper was already screened by someone; use **Conflicts** if you disagree with the recorded decision |
+| A second screening vote was rejected | `assisted` mode allows **one human per paper** | this is expected, since that paper was already screened by someone. Use **Conflicts** if you disagree with the recorded decision |

@@ -26,7 +26,7 @@ Two consequences worth remembering:
 
 "Tool use" (also called *function calling*) is a feature of the model's API, not a wording trick in the prompt. The app hands the model a **function definition** (a name plus a JSON Schema describing its arguments) and tells the API the model *must* call that function. Instead of writing prose, the model answers by supplying the function's arguments: a JSON object shaped by that schema, with your field names as the keys. Because the field types are part of the definition, the model is steered to put a number where you asked for a number and to choose from your list where you defined options.
 
-That is why "the structure is guaranteed" is more than a hope: the shape is pinned by the function definition, underneath the prompt. The prompt is advice; the schema is the contract.
+That is why "the structure is guaranteed" is more than a hope: the shape is pinned by the function definition, underneath the prompt. The prompt is advice, and the schema is the contract.
 
 ## How each field type becomes a rule
 
@@ -39,7 +39,7 @@ Every choice in the Variables editor compiles into a constraint the model has to
 | List (of text/number) | array | zero or more simple values |
 | Group (repeating) | array of objects | one object per occurrence, each with your sub-fields |
 | Nested object | object | a fixed set of named sub-fields |
-| Required | `required` | a reviewer must give it a value; cross-check flags it when it is empty. The AI is asked for every field either way, and answers null when the paper is silent |
+| Required | `required` | a reviewer must give it a value, and cross-check flags it when it is empty. The AI is asked for every field either way, and answers null when the paper is silent |
 
 Two practical takeaways: use an **enum** wherever the answer should be one of a known set (it stops the model inventing wordings you have to clean up later), and use a **repeating group** instead of one big text field whenever a paper can have many of something, so you get tidy rows rather than prose to parse.
 
@@ -62,10 +62,10 @@ For a schema with a number, an enum, and a repeating group, the AI returns each 
 ```
 
 - leaf fields are wrapped as `{value, quote}`
-- a **repeating group** is an array of objects; each leaf inside still carries its own `{value, quote}`
-- a **simple list** (of text/number) is also wrapped as `{value, quote}`, where `value` is the array and one quote covers the whole list; a quote cannot live inside a bare array item
+- a **repeating group** is an array of objects, and each leaf inside still carries its own `{value, quote}`
+- a **simple list** (of text/number) is also wrapped as `{value, quote}`, where `value` is the array and one quote covers the whole list, because a quote cannot live inside a bare array item
 
-A value without a quote is treated as a defect, not a shortcut. The scaffold and the schema both require a quote whenever a field has a value, **including categorical answers**: quote the passage you read the category off, rather than skipping it because the category label is not the paper's own wording. `null` is only correct when the paper says nothing. Every stored quote is later checked word-for-word against the paper; see [the quote audit](workflow/reports.md#quote-audit).
+A value without a quote is treated as a defect, not a shortcut. The scaffold and the schema both require a quote whenever a field has a value, **including categorical answers**: quote the passage you read the category off, rather than skipping it because the category label is not the paper's own wording. `null` is only correct when the paper says nothing. Every stored quote is later checked word-for-word against the paper (see [the quote audit](workflow/reports.md#quote-audit)).
 
 The app stores one row per top-level field, then the verify queue renders them back into the form.
 
@@ -77,7 +77,7 @@ For the full step-by-step a single extraction takes, and a troubleshooting table
 
 ## The template, in three parts
 
-The full prompt the AI receives is assembled from a **fixed scaffold** (role, extraction rules, the inclusion re-check, and the output contract) plus three pieces you control. You only ever edit the three pieces; the scaffold is filled in for you, and the **Full prompt preview** on the **Prompt** tab always shows the finished result.
+The full prompt the AI receives is assembled from a **fixed scaffold** (role, extraction rules, the inclusion re-check, and the output contract) plus three pieces you control. You only ever edit the three pieces. The scaffold is filled in for you, and the **Full prompt preview** on the **Prompt** tab always shows the finished result.
 
 | You edit | Where | Goes into | Fills the marker |
 |---|---|---|---|
@@ -85,7 +85,7 @@ The full prompt the AI receives is assembled from a **fixed scaffold** (role, ex
 | **Criteria**: inclusion / exclusion rules | **Protocol → Criteria** | `criteria.yaml` | `{{criteria}}` |
 | **Additional instructions**: optional free-form tips | **Full text → Workflow → Prompt** | `prompts/extraction_additional.txt` | `{{additional}}` |
 
-The scaffold itself lives in `prompts/extraction.txt` and is tucked behind **Advanced: edit the full prompt template** on the Prompt tab; most people never open it. The three markers (`{{schema_md}}`, `{{criteria}}`, `{{additional}}`) are where your pieces get slotted in; keep them intact if you ever do edit the scaffold.
+The scaffold itself lives in `prompts/extraction.txt` and is tucked behind **Advanced: edit the full prompt template** on the Prompt tab, and most people never open it. The three markers (`{{schema_md}}`, `{{criteria}}`, `{{additional}}`) are where your pieces get slotted in. Keep them intact if you ever do edit the scaffold.
 
 > **One source of truth for criteria.** The criteria on **Protocol → Criteria** are the *same* structured criteria used by screening, so the inclusion re-check at extraction time and the screening decision reference the same rules by the same IDs, and always agree.
 
@@ -102,15 +102,15 @@ You do not build fields one by one. You let a chat AI write them as a JSON file,
 3. Paste that JSON back into the box, click **Validate** (it checks the structure and flags problems), then **Load into editor**.
 4. Review the fields in the editor (fix names, tighten descriptions, set options/enums, mark any as required), then click **Save template**. *Nothing is written to `schema.yaml` until you Save.*
 
-**Save template** also writes a re-importable copy of your variables to `extraction_variables.json` in the project, so you always have a portable JSON to archive, share, or paste back into the import box later. (The variables the app actually runs on are in `schema.yaml`; this JSON is just a mirror.)
+**Save template** also writes a re-importable copy of your variables to `extraction_variables.json` in the project, so you always have a portable JSON to archive, share, or paste back into the import box later. (The variables the app actually runs on are in `schema.yaml`, and this JSON is just a mirror.)
 
 The descriptions matter most: the AI reads each one as the label for what to put in that field, so a precise description beats a long prompt. See [Define your variables with your own AI](#define-your-variables-with-your-own-ai) for the details.
 
 ### Step 2: Fill in the criteria
 
-On **Protocol → Criteria**, enter each criterion in the structured form (its PASS / FAIL / UNCERTAIN rules), then save; each gets a locked **id**. The AI re-checks the paper against them (at *both* screening and extraction) and reports a PASS/FAIL/UNCERTAIN per id under `_flag_check`. You can also **Import JSON file** (or paste) to load them from a `criteria.json`.
+On **Protocol → Criteria**, enter each criterion in the structured form (its PASS / FAIL / UNCERTAIN rules), then save. Each gets a locked **id**. The AI re-checks the paper against them (at *both* screening and extraction) and reports a PASS/FAIL/UNCERTAIN per id under `_flag_check`. You can also **Import JSON file** (or paste) to load them from a `criteria.json`.
 
-This is the content that fills `{{criteria}}` in the scaffold. (If your scaffold has criteria written *into* it by hand instead of using the `{{criteria}}` marker, the Protocol criteria won't change anything; move that text onto Protocol and put `{{criteria}}` back in the scaffold so the two stop competing.)
+This is the content that fills `{{criteria}}` in the scaffold. (If your scaffold has criteria written *into* it by hand instead of using the `{{criteria}}` marker, the Protocol criteria won't change anything. Move that text onto Protocol and put `{{criteria}}` back in the scaffold so the two stop competing.)
 
 ### Step 3: Add any extra instructions, then check the preview
 
@@ -120,18 +120,18 @@ Now read the **Full prompt preview**: it shows the exact prompt that will be sen
 
 ### Step 4: Test on a few papers, then run
 
-Use **Calibration → Quick test** on a handful of papers first. If a value lands in the wrong field, tighten that **field's description** (Step 1); if the AI misreads a rule, adjust the **additional instructions** (Step 3) or the **criteria** (Step 2). When it looks right, run the extraction normally; the app enforces the structure on every paper.
+Use **Calibration → Quick test** on a handful of papers first. If a value lands in the wrong field, tighten that **field's description** (Step 1). If the AI misreads a rule, adjust the **additional instructions** (Step 3) or the **criteria** (Step 2). When it looks right, run the extraction normally, and the app enforces the structure on every paper.
 
 ## Define your variables with your own AI
 
 Instead of building the extraction fields one by one, let your own ChatGPT/Claude draft them and import the result.
 
 1. On **Protocol → Variables**, open **Import variable definitions from your AI** and **copy the message** there.
-2. Paste it into your AI. For the best result, paste your **full codebook or existing extraction prompt** (with any per-field definitions and examples you already have), not just a list of names; the message asks the AI to preserve that wording in the descriptions.
+2. Paste it into your AI. For the best result, paste your **full codebook or existing extraction prompt** (with any per-field definitions and examples you already have), not just a list of names. The message asks the AI to preserve that wording in the descriptions.
 3. Paste the JSON it returns back into the box, click **Validate** (it checks the structure and flags problems), then **Load into editor**.
 4. Review the fields in the editor (fix names, tighten descriptions, set options), then click **Save template**.
 
-Nothing is written until you Save, so the import is just a starting point you adjust. The descriptions do the heavy lifting: the model sees only each field's **name, description, and option list**, so the description must fully *define* the field, and for a field with fixed options it must say what each option means (the option labels alone are not enough). The message now asks your AI for exactly this, but it is worth checking the imported descriptions are complete before you Save. The JSON it expects is an object `{"fields": [ ... ]}`, each field `{name, type, description, ...}`; the in-app message spells this out, so you don't have to. **Validate** rejects a field without a name, a name used twice (sub-fields included), and names starting with an underscore, which the app keeps for its own records.
+Nothing is written until you Save, so the import is just a starting point you adjust. The descriptions do the heavy lifting: the model sees only each field's **name, description, and option list**, so the description must fully *define* the field, and for a field with fixed options it must say what each option means (the option labels alone are not enough). The message asks your AI for exactly this, but it is worth checking the imported descriptions are complete before you Save. The JSON it expects is an object `{"fields": [ ... ]}`, each field `{name, type, description, ...}`. The in-app message spells this out, so you don't have to. **Validate** rejects a field without a name, a name used twice (sub-fields included), and names starting with an underscore, which the app keeps for its own records.
 
 ## Rewriting the whole scaffold (advanced)
 
@@ -150,7 +150,7 @@ Most reviews never need this. The three-part workflow above (variables, criteria
 
    Please write a high-quality extraction instruction that:
    - keeps the markers {{criteria}}, {{schema_md}} and {{additional}} exactly as-is (my tool fills them in)
-   - does NOT re-list the fields (they are injected automatically); only describe how to extract well
+   - does NOT re-list the fields (they are injected automatically). Only describe how to extract well
    - says: use only what the paper states, leave unknown fields null, never infer
    - gives clear rules for fields that are easy to confuse
    - says to record one entry per occurrence for repeating items
@@ -158,10 +158,10 @@ Most reviews never need this. The three-part workflow above (variables, criteria
    ```
 
 3. Paste the result into the **Advanced: edit the full prompt template** box and **Save prompt**.
-4. Use **Calibration → Quick test** on a few papers. If a value lands in the wrong field, tighten that **field's description**; if items are missed or not split, adjust the **prompt**.
-5. Run the extraction normally; the app enforces the structure.
+4. Use **Calibration → Quick test** on a few papers. If a value lands in the wrong field, tighten that **field's description**. If items are missed or not split, adjust the **prompt**.
+5. Run the extraction normally, and the app enforces the structure.
 
-Keep all three markers (`{{criteria}}`, `{{schema_md}}`, `{{additional}}`) in place so your criteria and additional instructions still flow in; otherwise the criteria and additional-instruction boxes stop affecting the prompt.
+Keep all three markers (`{{criteria}}`, `{{schema_md}}`, `{{additional}}`) in place so your criteria and additional instructions still flow in. Otherwise the criteria and additional-instruction boxes stop affecting the prompt.
 
 ## Run the AI externally and import
 
@@ -173,12 +173,12 @@ If you must run the model elsewhere (cost, a batch job, a specific model), you t
    ```
    Extract data from the paper below and return it strictly as JSON in the structure I give.
 
-   === Use this exact structure; keep every key name unchanged ===
+   === Use this exact structure and keep every key name unchanged ===
    [paste the JSON template / schema structure]
 
    Rules:
    - return JSON only, no explanation, no code fences
-   - one object per paper; keep the source_id I provided
+   - one object per paper, keeping the source_id I provided
    - use null for anything the paper does not state
    - pair every value with a short verbatim quote from the paper
 
@@ -186,6 +186,6 @@ If you must run the model elsewhere (cost, a batch job, a specific model), you t
    [paste the paper markdown]
    ```
 
-3. **Import** the results on the extraction stage. Check that the field names match your schema exactly; mismatched keys are the usual reason a value does not show up. A record whose `source_id` and `doi` point to different papers is skipped and listed in the import message; if a paper appears more than once in the file, only its last record is imported.
+3. **Import** the results on the extraction stage. Check that the field names match your schema exactly, since mismatched keys are the usual reason a value does not show up. A record whose `source_id` and `doi` point to different papers is skipped and listed in the import message. If a paper appears more than once in the file, only its last record is imported.
 
 The imported values flow into the verify queue exactly like in-app AI extraction. Prefer the previous recipe when you can: inside the app the structure is enforced, but on import it is your responsibility.

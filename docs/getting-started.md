@@ -4,7 +4,7 @@ This page takes you from a blank computer to a running app. You will: install Py
 
 ## 1. Install Python
 
-ailr runs on **Python 3.11 or newer**. To check whether you already have it, open a **terminal** (Windows: *PowerShell* or *Git Bash*; macOS: *Terminal*) and type:
+ailr runs on **Python 3.11 or newer**. To check whether you already have it, open a **terminal** (*PowerShell* or *Git Bash* on Windows, *Terminal* on macOS) and type:
 
 ```bash
 python --version
@@ -44,7 +44,7 @@ Not sure how to write the folder path? `cd` means *change directory*. Type `cd `
 
 ## 3. Create a virtual environment
 
-A **virtual environment** is a private box that holds the packages ailr needs, kept separate from the rest of your computer so nothing clashes. Create one (named `.venv`); you do this once:
+A **virtual environment** is a private box that holds the packages ailr needs, kept separate from the rest of your computer so nothing clashes. Create one (named `.venv`). You only do this once:
 
 ```bash
 python -m venv .venv
@@ -98,8 +98,8 @@ This opens ailr in your browser at <http://localhost:8050>.
 
 The **project manager** is your home base. It appears whenever you launch `ailr ui` without naming a folder, and from here you set up or reopen a review:
 
-- **Create a new project.** Give it a name, then choose where its data lives: a **local SQLite file** (just you, the simplest choice and the right one to start) or a **PostgreSQL** database URL (a shared project for a team; see [Working as a team](team.md)). ailr builds the project **folder** for you, pre-filled with starter config, a `prompts/` folder, and the `data/` subfolders for PDFs and converted text.
-- **Open a recent project.** Pick any project you've opened before from the list, so you don't have to remember where on disk it lives. The **×** beside an entry drops it from the list only; the project folder and its data are left alone, so use it to tidy away a test project without deleting anything.
+- **Create a new project.** Give it a name, then choose where its data lives: a **local SQLite file** (just you, the simplest choice and the right one to start) or a **PostgreSQL** database URL (a shared project for a team, described in [Working as a team](team.md)). ailr builds the project **folder** for you, pre-filled with starter config, a `prompts/` folder, and the `data/` subfolders for PDFs and converted text.
+- **Open a recent project.** Pick any project you've opened before from the list, so you don't have to remember where on disk it lives. The **×** beside an entry drops it from the list only. The project folder and its data are left alone, so use it to tidy away a test project without deleting anything.
 
 Once a project exists, you can also reopen it directly by pointing the app at its folder:
 
@@ -111,7 +111,7 @@ Prefer the command line? `ailr init my-review` creates the same project folder w
 
 ## What's in the project folder
 
-Creating a project drops a few starter files into the folder. They are **yours to edit.** ailr fills them with a template just so nothing is blank; the criteria, prompts, and fields are what you replace with your own review's specifics (your own AI can help you draft them). Most are editable from inside the app, so you rarely open them by hand.
+Creating a project drops a few starter files into the folder. They are **yours to edit.** ailr fills them with a template just so nothing is blank. You replace the criteria, prompts, and fields with your own review's specifics (your own AI can help you draft them). Most are editable from inside the app, so you rarely open them by hand.
 
 | File / folder | What it's for | Where you edit it |
 |---|---|---|
@@ -122,19 +122,19 @@ Creating a project drops a few starter files into the folder. They are **yours t
 | `prompts/extraction.txt` | the instruction the AI follows when extracting data from full text | **Full text → Workflow → Prompt** |
 | `prompts/*_additional.txt` | free-form extra notes appended to each stage's prompt (start out empty) | **Workflow → Prompt**, Additional instructions |
 | `data/raw/` | holds the reference files you import | n/a |
-| `data/pdfs/` | export your Zotero PDFs here; they're auto-linked when you open the full-text pages | n/a |
+| `data/pdfs/` | export your Zotero PDFs here, and they're auto-linked when you open the full-text pages | n/a |
 | `data/markdown/` | holds the full text converted from PDF to markdown | n/a |
 
 For a local (SQLite) project, your data also lands here as `data/review.sqlite`. On a PostgreSQL project that data lives in the shared database instead, not in the folder. See [Core concepts](concepts.md).
 
 :::{note}
-You do not have to understand these files to use ailr; the app reads and writes them for you. This table is just so the folder isn't a mystery if you open it.
+You do not have to understand these files to use ailr, because the app reads and writes them for you. This table is just so the folder isn't a mystery if you open it.
 :::
 
 ## Set an API key
 
 :::{important}
-The AI is only callable when **both** are true: you installed the **`llm` extra** (Step 4) **and** the **API key is set** in the terminal you launch from. Miss either one and ailr runs in **Mock** mode only; it will not make real provider calls.
+The AI is only callable when **both** are true: you installed the **`llm` extra** (Step 4) **and** the **API key is set** in the terminal you launch from. Miss either one and ailr runs in **Mock** mode only, without real provider calls.
 :::
 
 To run the real AI (not the built-in **Mock**), export the provider's API key in the **same terminal** before launching, then start the app from that terminal so the child process inherits it:
@@ -145,7 +145,7 @@ ailr ui <project-folder>
 ```
 
 :::{important}
-The key lives only in that shell session; it is gone when you close the terminal. **Nothing is written to the project folder or database.** To avoid re-typing it each session, add the `export` line to your `~/.bashrc`. The **Settings** page shows `ANTHROPIC_API_KEY: set` once it is in the environment.
+The key lives only in that shell session and is gone when you close the terminal. **Nothing is written to the project folder or database.** To avoid re-typing it each session, add the `export` line to your `~/.bashrc`. The **Settings** page shows `ANTHROPIC_API_KEY: set` once it is in the environment.
 :::
 
 ![settings, API key status](figures/setting2.png)
@@ -170,7 +170,7 @@ On a shared (PostgreSQL) project, the reviewer ID is how the app tells teammates
 A project is a **folder** plus a **database**:
 
 - The **folder** holds your configuration: `lit_review.yaml`, prompts, criteria, and the extraction schema.
-- The **database** holds your data: references, decisions, extractions, and the audit trail. By default this is a local SQLite file inside the folder; set `storage.database_url` in `lit_review.yaml` to a PostgreSQL database to share it with a team.
+- The **database** holds your data: references, decisions, extractions, and the audit trail. By default this is a local SQLite file inside the folder. Set `storage.database_url` in `lit_review.yaml` to a PostgreSQL database to share it with a team.
 
 **Settings** (sidebar) groups the project's own config into **Project / Models / Cross-check / Prompts / Danger zone** sub-tabs. *Cross-check* sets up the optional audit of extracted values (see [Cross-check](workflow/extraction.md#cross-check)). *Prompts* is a read-only view of what each stage actually sends to the AI, with the criteria, schema, and additional instructions already filled in, so you can check the finished prompt without opening each Workflow page. *Danger zone* can clear all of a project's data, or delete the project entirely, each guarded by typing the project name to confirm.
 
