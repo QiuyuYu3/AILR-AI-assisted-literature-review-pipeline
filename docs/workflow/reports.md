@@ -10,7 +10,7 @@ The **Summary** page is the dashboard you land on. It shows counts at each stage
 
 ### Data check
 
-The **Data check** card on Summary lists problems in reviewers' submitted extractions: a required field left empty, a field left empty although the AI had a value or its value could not be read, and a value outside the field's options. If reviewers' records are included in cross-check (**Settings → Cross-check → Check human records**), it also lists the quote problems from the last cross-check run: a quote not found in the paper, or a value not found in its quote. Fields a reviewer confirmed empty when submitting are hidden by default; **Include fields confirmed empty** shows them. **Show details** opens the full list, filterable by column, and **Download CSV** saves it. Drafts are not checked until they are submitted.
+The **Data check** card on Summary lists problems in reviewers' submitted extractions: a required field left empty, a field left empty although the AI had a value or its value could not be read, and a value outside the field's options. If reviewers' records are included in cross-check (**Settings → Cross-check → Check human records**), it also lists the quote problems from the last cross-check run: a quote not found in the paper, or a value not found in its quote. Fields a reviewer confirmed empty when submitting are hidden by default, and **Include fields confirmed empty** shows them. **Show details** opens the full list, filterable by column, and **Download CSV** saves it. Drafts are not checked until they are submitted.
 
 ## Reports
 
@@ -18,26 +18,26 @@ The **Reports** page (split into **PRISMA & methods**, **Reliability & API**, an
 
 | Report | What it gives you |
 |--------|-------------------|
-| **PRISMA flow** | records identified → deduplicated → screened → excluded (with reasons) → included; the identification box breaks down **records per source**, records found by [citation searching or hand searching](import.md#records-found-outside-a-database-search) get their own arm, and the diagram **exports as SVG** (vector) for your manuscript |
+| **PRISMA flow** | records identified → deduplicated → screened → excluded (with reasons) → included. The identification box breaks down **records per source**, records found by [citation searching or hand searching](import.md#records-found-outside-a-database-search) get their own arm, and the diagram **exports as SVG** (vector) for your manuscript |
 | **Methods skeleton** | a prose outline of how the review was run (workflow, models, criteria), including the **search strategies** you recorded at import |
 | **Inter-rater reliability** | Cohen's κ, PABAK, percent agreement, and a **confusion matrix** for any pair of reviewers at either stage |
 | **Quote audit** | every AI-extracted quote checked word for word against the paper it came from (see [below](#quote-audit)) |
-| **API usage** | token counts and calls per stage; tokens only, so multiply by your provider's current rates |
+| **API usage** | token counts and calls per stage. Tokens only, so multiply by your provider's current rates |
 
 Every number here traces back to stored rows: the PRISMA counts come from the actual decisions and recorded exclusion reasons, and the agreement figures from the reviewers' own verdicts, so the figures you report are the figures the app can defend. The methods skeleton follows the same rule for the AI: it reports the models and decoding settings the decisions were **actually made with**, read off the stored decisions, not the ones currently in `lit_review.yaml`. Change a model halfway through and the methods text says so, and a seed is only named when the provider actually accepts one. PRISMA counts are **per paper**, not per vote: in `independent` mode two reviewers including the same paper count it once, and a reconciliation overrides the individual votes.
 
-A paper counts at a stage only once that stage is **settled** for it: everyone the [workflow](../protocol.md#workflow) calls for has voted, and any disagreement has been adjudicated. This holds for the excluded boxes as much as the included ones. A paper still waiting on a second reviewer or an adjudication counts as neither, and the flow lists it as **awaiting a decision**, so the boxes add up while the review is in progress; the line disappears once everything is settled.
+A paper counts at a stage only once that stage is **settled** for it: everyone the [workflow](../protocol.md#workflow) calls for has voted, and any disagreement has been adjudicated. This holds for the excluded boxes as much as the included ones. A paper still waiting on a second reviewer or an adjudication counts as neither, and the flow lists it as **awaiting a decision**, so the boxes add up while the review is in progress. The line disappears once everything is settled.
 
 These boxes depend on something you record rather than something the app infers:
 
 - **Duplicates removed** counts the records dropped at import plus any you flag later with the **Duplicate** button. A flagged paper was, in PRISMA terms, removed before screening, so it appears in no box below this one. In a two-arm review each duplicate counts under the arm it was imported through, so each arm's **records identified** is its count before deduplication.
-- **Reports not retrieved** counts only papers you marked as unobtainable on the [full-text review](full-text.md#2-full-text-review) page. A paper with no markdown yet is work outstanding, not a retrieval failure, so it does not land here.
-- **Studies included** counts studies, and **reports of included studies** counts papers. They differ only if you grouped companion reports with **Same study as…**; otherwise the flow shows the single number, as most reviews should.
+- **Reports not retrieved** counts only papers you marked as unobtainable on the [full-text review](full-text.md#full-text-review) page. A paper with no markdown yet is work outstanding, not a retrieval failure, so it does not land here.
+- **Studies included** counts studies, and **reports of included studies** counts papers. They differ only if you grouped companion reports with **Same study as…**. Otherwise the flow shows a single number, as it should for most reviews.
 - **Of which extracted** counts included papers whose extraction has its final record: the checker's submission in `verify` extraction, the saved consensus in `independent` extraction. An AI pass alone does not count. The methods text reports the same number.
 
 ### Reading the reliability numbers
 
-Pick the **stage** (abstract or full text) and the **pair of reviewers** — AI vs. a human in `assisted` mode, the two humans in `independent` mode, or any other combination if more than two people worked on the review. Only the records both of them judged are counted.
+Pick the **stage** (abstract or full text) and the **pair of reviewers**: AI vs. a human in `assisted` mode, the two humans in `independent` mode, or any other combination if more than two people worked on the review. Only the records both of them judged are counted.
 
 Conventions to know, because they are the ones journals ask about:
 
@@ -57,10 +57,10 @@ Every AI-extracted value is supposed to come with a verbatim quote from the pape
 - **Verbatim rate**: of the quotes that exist, how many are actually in the text. The per-field breakdown sorts the worst coverage to the top, and the quotes that were not found can be downloaded as CSV.
 
 :::{important}
-A "not found" quote is a **list to spot-check, not a hallucination verdict**. PDF-to-markdown conversion drops ligatures, hyphenation, and column breaks, so a perfectly honest quote can fail an exact match. Read a few before concluding anything; what matters is the pattern, not the individual miss.
+A "not found" quote is a **list to spot-check, not a hallucination verdict**. PDF-to-markdown conversion drops ligatures, hyphenation, and column breaks, so a perfectly honest quote can fail an exact match. Read a few before concluding anything. What matters is the pattern, not the individual miss.
 :::
 
-The same audit runs at two smaller scales, which is where it is most useful: on the summary of each [AI extraction run](extraction.md#3-run-ai-extraction), and on [quick-test calibration](extraction.md#calibrate-extraction) results, where a bad field shows up while it still costs a handful of papers.
+The same audit runs at two smaller scales, which is where it is most useful: on the summary of each [AI extraction run](extraction.md#run-ai-extraction), and on [quick-test calibration](extraction.md#calibrate-extraction) results, where a bad field shows up while it still costs a handful of papers.
 
 ![reports: PRISMA and reliability](../figures/reports1.png)
 

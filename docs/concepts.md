@@ -99,7 +99,7 @@ Two things it cannot tell you:
 - A quote that fails to match may still be genuine, because PDF-to-markdown conversion mangles passages.
 - Its agreement rate is **not an accuracy measure**: the checker sees the value it is judging, so it leans towards agreeing. A reportable accuracy figure needs a human gold standard.
 
-The full description, including how to run it and how to read the badges, is under [Data extraction → Cross-check](workflow/extraction.md#cross-check).
+The full description, including how to run it and how to read the badges, is under [Data extraction → Cross-check](workflow/extraction.md#extraction-cross-check).
 
 ## Per-stage models
 

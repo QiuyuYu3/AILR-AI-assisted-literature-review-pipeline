@@ -24,7 +24,7 @@ ailr ingest <project-folder> results.ris --source-db PubMed
 
 PRISMA 2020 reports studies found by **citation searching** (snowballing), **hand searching**, or on **websites and organisation pages** as a *separate arm* of the flow diagram, not mixed in with the database results. The source selector on the Import page has these as their own options, below the databases. Pick the matching one instead of typing it in as a custom database name: that is what puts those records in the second arm.
 
-Both arms then run through exactly the same screening and full-text queues — the split only affects reporting. If a review has no such records, the flow diagram stays single-column as before.
+Both arms then run through exactly the same screening and full-text queues. The split only affects reporting. If a review has no such records, the flow diagram stays single-column.
 
 :::{note}
 Deduplication runs across both arms together. If a citation-searched record was already in your database results, it is dropped as a duplicate rather than counted twice, and it is counted under the arm it was imported through, so each arm's "records identified" is its count before deduplication, as PRISMA 2020 reads it.
@@ -45,7 +45,7 @@ Duplicates are removed **automatically** on import, by two rules. Both are delib
 
 When two records are merged on title, the more complete one is kept (DOI first, then authors, then the other fields) and the other is logged. A duplicate that gets through shows up in screening, where the card's **Duplicate** button flags it. Flagged records drop out of the queues and are counted in the PRISMA flow's "duplicates removed" box and in no box below it, so that number is auditable rather than a manual guess.
 
-The **Duplicates** page lists both kinds: the records you flagged by hand and the records **removed at import**. Either can be **restored** if it was not a duplicate after all; a record removed at import keeps its full content, so it comes back complete.
+The **Duplicates** page lists both kinds: the records you flagged by hand and the records **removed at import**. Either can be **restored** if it was not a duplicate after all. A record removed at import keeps its full content, so it comes back complete.
 
 ![duplicates](../figures/duplicates.png)
 
@@ -55,7 +55,7 @@ The **Duplicates** page lists both kinds: the records you flagged by hand and th
 |------|-----------|
 | **Sources** | the master spreadsheet: filter, bulk-edit, tag, and inspect every record (see below) |
 | **Tags** | create labels (e.g. by sub-question or source) to apply on Sources |
-| **Duplicates** | review and resolve the auto-flagged duplicate pairs |
+| **Duplicates** | review and restore records flagged or removed as duplicates |
 
 ### Tags
 
@@ -78,7 +78,7 @@ Create tags on the **Tags** page, for example one per sub-question, per reviewer
 ![sources](../figures/sources.png)
 
 :::{tip}
-Bulk-setting decisions here writes the same audited rows as the card UI; it does not bypass the trail. Use it to speed up the clear-cut cases, and the **Screening** cards for the judgement calls.
+Bulk-setting decisions here writes the same audited rows as the card UI, so it does not bypass the trail. Use it to speed up the clear-cut cases, and the **Screening** cards for the judgement calls.
 :::
 
 When references are in and duplicates resolved, move on to [abstract screening](abstract-screening.md).

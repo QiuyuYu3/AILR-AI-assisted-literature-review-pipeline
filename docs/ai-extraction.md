@@ -67,7 +67,7 @@ For a schema with a number, an enum, and a repeating group, the AI returns each 
 
 A value without a quote is treated as a defect, not a shortcut. The scaffold and the schema both require a quote whenever a field has a value, **including categorical answers**: quote the passage you read the category off, rather than skipping it because the category label is not the paper's own wording. `null` is only correct when the paper says nothing. Every stored quote is later checked word-for-word against the paper (see [the quote audit](workflow/reports.md#quote-audit)).
 
-The app stores one row per top-level field, then the verify queue renders them back into the form.
+The app stores one row per top-level field, then the extraction form renders them back as fields.
 
 ## Why this matters for running the AI yourself
 
@@ -188,4 +188,4 @@ If you must run the model elsewhere (cost, a batch job, a specific model), you t
 
 3. **Import** the results on the extraction stage. Check that the field names match your schema exactly, since mismatched keys are the usual reason a value does not show up. A record whose `source_id` and `doi` point to different papers is skipped and listed in the import message. If a paper appears more than once in the file, only its last record is imported.
 
-The imported values flow into the verify queue exactly like in-app AI extraction. Prefer the previous recipe when you can: inside the app the structure is enforced, but on import it is your responsibility.
+The imported values reach the extraction form exactly like in-app AI extraction. Prefer the previous recipe when you can: inside the app the structure is enforced, but on import it is your responsibility.
